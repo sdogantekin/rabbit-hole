@@ -103,11 +103,11 @@ Directly comparable apps already exist: **WikiTok**, **WikiUp**, and **WikiScrol
   Italy) have ruled standard GA setups don't fully satisfy GDPR due to US data transfer.
   Mitigations taken: dedicated GA account (not bundled with other projects), account region
   set to Germany, all optional data-sharing toggles (Google products/services, benchmarking,
-  technical support, account specialists) turned off, and native collection defaults to
-  **disabled** until the user's `analytics_opt_in` preference is read (see
-  `app.config.ts`'s `withAnalyticsCollectionDisabledByDefault` plugin and
-  `lib/analytics`/`components/app-shell/AnalyticsConsentSync.tsx`). No event instrumentation
-  beyond SDK setup has shipped yet — that's separate follow-up work.
+  technical support, account specialists) turned off. Collection is **on by default**,
+  matching the existing `profiles.analytics_opt_in` column's own `?? true` convention (an
+  opt-out design, not opt-in) — an explicit opt-out is honored once the profile loads (see
+  `lib/analytics`/`components/app-shell/AnalyticsConsentSync.tsx`). Events instrumented so
+  far: `swipe`, `quiz_completed`, `login`, `logout`, `interests_saved`, `account_deleted`.
 - Exact free-tier swipe/quiz limits for the eventual premium tier
 - Whether Google/Apple sign-in or email-first is the v1 default
 - Success metric baselines (can't be set until there's usage data; don't publish a target number before then)

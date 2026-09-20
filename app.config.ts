@@ -96,7 +96,6 @@ const config: ExpoConfig = {
     '@react-native-google-signin/google-signin',
     '@react-native-firebase/app',
     '@react-native-firebase/analytics',
-    './plugins/withAnalyticsCollectionDisabledByDefault',
   ],
 };
 

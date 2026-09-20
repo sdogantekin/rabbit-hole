@@ -34,7 +34,6 @@
     "zustand": "^5.0.15"
   },
   "devDependencies": {
-    "@expo/config-plugins": "^57.0.9",
     "@types/node": "^26.4.1",
     "@types/react": "~19.2.2",
     "babel-preset-expo": "~57.0.10",

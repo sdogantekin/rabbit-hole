@@ -60,7 +60,10 @@ export function useShareQuizMutation(userId: string | undefined) {
     // Bug found 2026-09-19: this was the only write in the file with no invalidation, so a
     // freshly shared quiz never showed up in "Your shared quizzes" until something else
     // (app restart, a different mutation) happened to refetch it.
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['my-shared-quizzes', userId] }),
+    onSuccess: () => {
+      trackEvent('quiz_shared');
+      queryClient.invalidateQueries({ queryKey: ['my-shared-quizzes', userId] });
+    },
   });
 }
 

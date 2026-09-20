@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 
 import { colors, fonts } from '@/constants/theme';
+import { trackEvent } from '@/lib/analytics';
 import { t } from '@/lib/localization';
 
 export default function Intro() {
@@ -67,7 +68,10 @@ export default function Intro() {
 
       <View style={{ width: '100%', gap: 14, alignItems: 'center' }}>
         <Pressable
-          onPress={() => router.push('/(onboarding)/interests')}
+          onPress={() => {
+            trackEvent('onboarding_started');
+            router.push('/(onboarding)/interests');
+          }}
           style={{
             width: '100%',
             paddingVertical: 16,
