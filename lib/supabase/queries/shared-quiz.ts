@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { trackEvent } from '@/lib/analytics';
 import { supabase } from '@/lib/supabase/client';
 import { useBadgeCelebrationStore } from '@/lib/store/badge-celebration-store';
 import { useLevelUpStore } from '@/lib/store/level-up-store';
@@ -69,7 +70,8 @@ export function useCompleteSharedQuizMutation(userId: string | undefined, shared
   const announceLevelUp = useLevelUpStore((s) => s.announce);
   return useMutation({
     mutationFn: (answers: QuizAnswerInput[]) => completeSharedQuiz(sharedQuizId!, answers),
-    onSuccess: ({ newlyEarnedBadges, newLevel }) => {
+    onSuccess: ({ score, totalQuestions, xpAwarded, newlyEarnedBadges, newLevel }) => {
+      trackEvent('quiz_completed', { score, total_questions: totalQuestions, xp_awarded: xpAwarded, shared: true });
       // XP just changed, this quiz's alreadyPlayed/leaderboard state just flipped, and
       // evaluate_and_award_badges may have earned new ones (D14, gamification.md §5).
       queryClient.invalidateQueries({ queryKey: ['profile', userId] });

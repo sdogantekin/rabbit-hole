@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { trackEvent } from '@/lib/analytics';
 import { supabase } from '@/lib/supabase/client';
 import { useBadgeCelebrationStore } from '@/lib/store/badge-celebration-store';
 import { useLevelUpStore } from '@/lib/store/level-up-store';
@@ -71,7 +72,8 @@ export function useSubmitSwipeMutation(userId: string | undefined) {
   const announceLevelUp = useLevelUpStore((s) => s.announce);
   return useMutation({
     mutationFn: (input: SubmitSwipeInput) => submitSwipe(input),
-    onSuccess: ({ newlyEarnedBadges, newLevel }) => {
+    onSuccess: ({ newlyEarnedBadges, newLevel }, variables) => {
+      trackEvent('swipe', { direction: variables.direction, category_id: variables.categoryId });
       queryClient.invalidateQueries({ queryKey: ['profile', userId] });
       queryClient.invalidateQueries({ queryKey: ['earned-badges', userId] });
       announceBadges(newlyEarnedBadges);

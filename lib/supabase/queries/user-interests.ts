@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { BASELINE_WEIGHT, WEIGHT_FLOOR } from '@/constants/interest-categories';
+import { trackEvent } from '@/lib/analytics';
 import { supabase } from '@/lib/supabase/client';
 import { useFeedStore } from '@/lib/store/feed-store';
 
@@ -76,6 +77,8 @@ export async function saveUserInterests(userId: string, categorySlugs: string[])
       .in('category_id', toUnselect);
     if (error) throw error;
   }
+
+  trackEvent('interests_saved', { count: categorySlugs.length });
 }
 
 export function useServerInterestsQuery(userId: string | undefined) {

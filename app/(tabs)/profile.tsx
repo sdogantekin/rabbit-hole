@@ -20,6 +20,7 @@ import { getCategoryColor } from '@/constants/category-colors';
 import { Ionicons } from '@/constants/icons';
 import { INTEREST_CATEGORIES } from '@/constants/interest-categories';
 import { colors, fonts } from '@/constants/theme';
+import { trackEvent } from '@/lib/analytics';
 import { BADGE_DEFINITIONS } from '@/lib/badges';
 import { t } from '@/lib/localization';
 import { useAuthStore } from '@/lib/store/auth-store';
@@ -75,6 +76,7 @@ export default function Profile() {
   // No confirmation dialog: unlike account deletion this is fully reversible (just sign back
   // in), so a low-friction single tap is the right amount of ceremony.
   const handleLogout = async () => {
+    trackEvent('logout');
     // Also clears the native Google session — otherwise it silently re-signs the same
     // account back in on next login without showing the account picker.
     await Promise.all([supabase.auth.signOut(), signOutOfGoogle()]);

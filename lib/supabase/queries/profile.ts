@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { trackEvent } from '@/lib/analytics';
 import { supabase } from '@/lib/supabase/client';
 import type { Database } from '@/lib/supabase/types';
 
@@ -76,5 +77,6 @@ async function deleteAccount(): Promise<void> {
 export function useDeleteAccountMutation() {
   return useMutation({
     mutationFn: () => deleteAccount(),
+    onSuccess: () => trackEvent('account_deleted'),
   });
 }

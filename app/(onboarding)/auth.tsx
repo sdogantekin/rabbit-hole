@@ -4,6 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { Ionicons } from '@/constants/icons';
 import { colors, fonts } from '@/constants/theme';
+import { trackEvent } from '@/lib/analytics';
 import { t } from '@/lib/localization';
 import { useOnboardingStore } from '@/lib/store/onboarding-store';
 import { supabase } from '@/lib/supabase/client';
@@ -34,6 +35,7 @@ export default function Auth() {
     setIsGuestSubmitting(true);
     try {
       await signInAsGuest();
+      trackEvent('login', { method: 'guest' });
       await finishOnboarding();
     } finally {
       setIsGuestSubmitting(false);
@@ -45,6 +47,7 @@ export default function Auth() {
     setIsGoogleSubmitting(true);
     try {
       await signInWithGoogle();
+      trackEvent('login', { method: 'google' });
       await finishOnboarding();
     } catch (err) {
       setGoogleError(err instanceof Error ? err.message : String(err));

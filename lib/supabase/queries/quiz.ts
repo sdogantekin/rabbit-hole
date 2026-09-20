@@ -1,6 +1,7 @@
 import { FunctionsHttpError } from '@supabase/supabase-js';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
+import { trackEvent } from '@/lib/analytics';
 import { supabase } from '@/lib/supabase/client';
 import { useBadgeCelebrationStore } from '@/lib/store/badge-celebration-store';
 import { useLevelUpStore } from '@/lib/store/level-up-store';
@@ -83,7 +84,8 @@ export function useCompleteQuizMutation(userId: string | undefined) {
   return useMutation({
     mutationFn: ({ quizSessionId, answers }: { quizSessionId: string; answers: QuizAnswerInput[] }) =>
       completeQuiz(quizSessionId, answers),
-    onSuccess: ({ newlyEarnedBadges, newLevel }) => {
+    onSuccess: ({ score, totalQuestions, xpAwarded, newlyEarnedBadges, newLevel }) => {
+      trackEvent('quiz_completed', { score, total_questions: totalQuestions, xp_awarded: xpAwarded, shared: false });
       // XP/streak just changed server-side, and evaluate_and_award_badges may have earned
       // new ones (D14, gamification.md §5).
       queryClient.invalidateQueries({ queryKey: ['profile', userId] });
