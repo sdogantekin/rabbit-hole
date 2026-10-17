@@ -9,6 +9,7 @@ import { WIKIPEDIA_LICENSE_NAME, WIKIPEDIA_LICENSE_URL } from '@/constants/wikip
 import { t } from '@/lib/localization';
 
 const PRIVACY_POLICY_URL = 'https://sdogantekin.github.io/rabbit-hole/privacy-policy.html';
+const TERMS_OF_SERVICE_URL = 'https://sdogantekin.github.io/rabbit-hole/terms-of-service.html';
 
 export default function About() {
   const router = useRouter();
@@ -53,6 +54,9 @@ export default function About() {
           <Text style={styles.sectionTitle}>{t('about.legalTitle')}</Text>
           <Pressable onPress={() => Linking.openURL(PRIVACY_POLICY_URL)}>
             <Text style={styles.link}>{t('about.privacyPolicyCta')} ↗</Text>
+          </Pressable>
+          <Pressable onPress={() => Linking.openURL(TERMS_OF_SERVICE_URL)}>
+            <Text style={styles.link}>{t('about.termsOfServiceCta')} ↗</Text>
           </Pressable>
         </View>
       </ScrollView>

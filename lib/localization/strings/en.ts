@@ -196,5 +196,6 @@ export const en = {
       "Article content is sourced from Wikipedia and licensed under Creative Commons. RabbitHole is not affiliated with or endorsed by the Wikimedia Foundation.",
     legalTitle: 'Legal',
     privacyPolicyCta: 'Privacy policy',
+    termsOfServiceCta: 'Terms of service',
   },
 } as const;
