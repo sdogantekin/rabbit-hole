@@ -10,6 +10,7 @@ import { t } from '@/lib/localization';
 
 const PRIVACY_POLICY_URL = 'https://sdogantekin.github.io/rabbit-hole/privacy-policy.html';
 const TERMS_OF_SERVICE_URL = 'https://sdogantekin.github.io/rabbit-hole/terms-of-service.html';
+const SUPPORT_URL = 'https://sdogantekin.github.io/rabbit-hole/support.html';
 
 export default function About() {
   const router = useRouter();
@@ -47,6 +48,13 @@ export default function About() {
           <Text style={styles.body}>{t('about.contentBody')}</Text>
           <Pressable onPress={() => Linking.openURL(WIKIPEDIA_LICENSE_URL)}>
             <Text style={styles.link}>{WIKIPEDIA_LICENSE_NAME} ↗</Text>
+          </Pressable>
+        </View>
+
+        <View style={{ gap: 8 }}>
+          <Text style={styles.sectionTitle}>{t('about.supportTitle')}</Text>
+          <Pressable onPress={() => Linking.openURL(SUPPORT_URL)}>
+            <Text style={styles.link}>{t('about.supportCta')} ↗</Text>
           </Pressable>
         </View>
 
