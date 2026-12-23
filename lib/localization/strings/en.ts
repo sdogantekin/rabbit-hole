@@ -144,6 +144,12 @@ export const en = {
     privacyCta: 'Privacy & consent',
     aboutCta: 'About',
     logoutCta: 'Log out',
+    guestLogout: {
+      title: 'Log out as guest?',
+      body: "You won't be able to get back into this guest account. Your liked articles, streak, XP and badges will be lost.",
+      confirmCta: 'Log out',
+      cancelCta: 'Cancel',
+    },
     avatar: {
       title: 'Profile photo',
       takePhoto: 'Take photo',

@@ -2,6 +2,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
+  Alert,
   Image,
   KeyboardAvoidingView,
   Modal,
@@ -73,9 +74,7 @@ export default function Profile() {
 
   const badges = BADGE_DEFINITIONS.map((b) => ({ ...b, earned: earnedBadgeIds?.has(b.id) ?? false }));
 
-  // No confirmation dialog: unlike account deletion this is fully reversible (just sign back
-  // in), so a low-friction single tap is the right amount of ceremony.
-  const handleLogout = async () => {
+  const logOut = async () => {
     trackEvent('logout');
     // Also clears the native Google session — otherwise it silently re-signs the same
     // account back in on next login without showing the account picker.
@@ -85,6 +84,19 @@ export default function Profile() {
     // through onboarding on this device would see the previous account's picks pre-selected.
     resetOnboarding();
     router.replace('/(onboarding)/intro');
+  };
+
+  // A Google account can just sign back in, so it logs out on a single tap. A guest can't:
+  // the anonymous user has no credentials, so signing out loses it for good.
+  const handleLogout = () => {
+    if (!session?.user.is_anonymous) {
+      logOut();
+      return;
+    }
+    Alert.alert(t('profile.guestLogout.title'), t('profile.guestLogout.body'), [
+      { text: t('profile.guestLogout.cancelCta'), style: 'cancel' },
+      { text: t('profile.guestLogout.confirmCta'), style: 'destructive', onPress: logOut },
+    ]);
   };
 
   const pickImage = async (source: 'camera' | 'library') => {
