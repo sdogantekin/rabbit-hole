@@ -149,7 +149,7 @@ interface ImagePage {
 // (HTTP 429), so only resized images are usable.
 function resizedImageUrl(page: ImagePage): string | null {
   const source = page.thumbnail?.source;
-  return source && /\/thumb\/.+\/\d+px-/.test(source) ? source : null;
+  return source?.includes('/thumb/') ? source : null;
 }
 
 async function fetchSmallerImages(pageIds: number[], budget: RequestBudget): Promise<Map<number, string>> {
