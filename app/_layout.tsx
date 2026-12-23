@@ -24,6 +24,7 @@ import { SplashScreenMimic } from '@/components/app-shell/SplashScreenMimic';
 import { CelebrationSheet } from '@/components/gamification/CelebrationSheet';
 import { supabase } from '@/lib/supabase/client';
 import { useAuthStore } from '@/lib/store/auth-store';
+import { useFeedStore } from '@/lib/store/feed-store';
 
 const queryClient = new QueryClient();
 
@@ -59,7 +60,12 @@ export default function RootLayout() {
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => setSession(session));
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      setSession(session);
+      // The deck lives in memory across accounts. Left over, the next user would swipe the
+      // previous one's cards and then get stuck: Feed only loads when it mounts with an empty deck.
+      if (event === 'SIGNED_OUT') useFeedStore.getState().reset();
+    });
     return () => subscription.unsubscribe();
   }, [setSession]);
 
