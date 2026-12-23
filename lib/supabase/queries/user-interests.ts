@@ -25,9 +25,9 @@ async function fetchUserInterests(userId: string): Promise<string[]> {
 }
 
 // Reconciles `selected` to exactly match categorySlugs — sets it true for anything newly
-// checked (inserting a baseline-weight row if none exists yet, or just flipping the flag if
-// a swipe-derived row is already there — that weight is left alone, so real signal from
-// actual swiping is never discarded just because the user also explicitly picked it), and
+// checked (inserting a baseline-weight row if none exists yet, or flipping the flag if a
+// swipe-derived row is already there — that row started at the floor, so it's raised to the
+// baseline if below it, while a higher weight earned by swiping is kept), and
 // false for anything unchecked. User-reported 2026-09-19: unselecting a category previously
 // had no effect on the feed at all, since get-feed samples by weight regardless of
 // `selected` — this resets weight to the floor on unselect so removing an interest actually
@@ -61,7 +61,15 @@ export async function saveUserInterests(userId: string, categorySlugs: string[])
     if (error) throw error;
   }
   if (toSelect.length > 0) {
-    // Weight deliberately untouched here — see the function comment above.
+    // Weight first: if the second update fails, a retry still sees these as unselected and
+    // repeats both.
+    const { error: weightError } = await supabase
+      .from('user_interests')
+      .update({ weight: BASELINE_WEIGHT })
+      .eq('user_id', userId)
+      .in('category_id', toSelect)
+      .lt('weight', BASELINE_WEIGHT);
+    if (weightError) throw weightError;
     const { error } = await supabase
       .from('user_interests')
       .update({ selected: true })

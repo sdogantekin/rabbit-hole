@@ -14,8 +14,9 @@ export const MIN_INTEREST_SELECTION = 3;
 
 // Shared between the client (lib/supabase/queries/user-interests.ts) and score-swipe —
 // design.md §4's "floor" (a category never fully disappears) and "cap" on interest weight.
-// A fresh category starts at BASELINE_WEIGHT; apply_interest_weight_delta nudges it up/down
-// per swipe within [WEIGHT_FLOOR, WEIGHT_CAP].
+// A category the user picked starts at BASELINE_WEIGHT; one they only swiped on starts at
+// WEIGHT_FLOOR. apply_interest_weight_delta nudges either up/down per swipe within
+// [WEIGHT_FLOOR, WEIGHT_CAP].
 export const WEIGHT_FLOOR = 0.1;
 export const WEIGHT_CAP = 5.0;
 export const BASELINE_WEIGHT = 1.0;
