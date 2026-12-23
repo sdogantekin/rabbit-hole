@@ -5,6 +5,7 @@ import Animated, {
   Extrapolation,
   interpolate,
   runOnJS,
+  useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -19,6 +20,8 @@ import type { FeedCard } from '@/lib/supabase/queries/feed';
 const SCREEN_WIDTH = Dimensions.get('window').width;
 const SWIPE_THRESHOLD = SCREEN_WIDTH * 0.3;
 const VELOCITY_THRESHOLD = 800;
+// Far enough that the rotated card is fully off-screen.
+const OFF_SCREEN_X = SCREEN_WIDTH * 1.15;
 // Smaller than a typical tinder-clone default — design.md §8 asks for "calm curiosity,"
 // not the more dramatic rotation of apps built for compulsive swiping.
 const MAX_ROTATION_DEG = 8;
@@ -107,6 +110,9 @@ const DeckCard = forwardRef<DeckCardHandle, DeckCardProps>(function DeckCard(
 ) {
   const translateX = useSharedValue(0);
   const translateY = useSharedValue(0);
+  // Set once the card is flying away. It then ignores touches, so the next swipe can't catch it
+  // and pull it back.
+  const isLeaving = useSharedValue(false);
 
   const commitSwipe = useCallback(
     (direction: SwipeDirection) => onSwipe(card, direction),
@@ -116,20 +122,23 @@ const DeckCard = forwardRef<DeckCardHandle, DeckCardProps>(function DeckCard(
 
   // Shared by the swipe gesture and the on-screen Like/Skip buttons (via the imperative
   // handle below) — same fling-then-report behavior regardless of how the swipe started.
-  // Reports the swipe only once the card has actually flown off-screen: reporting it
-  // immediately would advance the feed store's index before the spring animation has any
-  // time to play, so the card would just vanish instead of animating away.
   const swipeAway = useCallback(
     (direction: SwipeDirection) => {
-      translateX.value = withSpring(
-        direction === 'like' ? SCREEN_WIDTH * 1.5 : -SCREEN_WIDTH * 1.5,
-        undefined,
-        (finished) => {
-          if (finished) runOnJS(commitSwipe)(direction);
-        },
-      );
+      if (isLeaving.value) return;
+      isLeaving.value = true;
+      translateX.value = withSpring(direction === 'like' ? SCREEN_WIDTH * 1.5 : -SCREEN_WIDTH * 1.5);
     },
-    [commitSwipe, translateX],
+    [isLeaving, translateX],
+  );
+
+  // Reports the swipe as soon as the card is off-screen. Reporting it earlier would advance the
+  // feed store's index and make the card vanish instead of animating away; waiting for the
+  // spring to settle would block the next card for most of a second.
+  useAnimatedReaction(
+    () => isLeaving.value && Math.abs(translateX.value) >= OFF_SCREEN_X,
+    (isGone, wasGone) => {
+      if (isGone && !wasGone) runOnJS(commitSwipe)(translateX.value > 0 ? 'like' : 'skip');
+    },
   );
 
   useImperativeHandle(ref, () => ({ swipeAway }), [swipeAway]);
@@ -137,10 +146,12 @@ const DeckCard = forwardRef<DeckCardHandle, DeckCardProps>(function DeckCard(
   const panGesture = Gesture.Pan()
     .onBegin(() => runOnJS(onInteract)())
     .onUpdate((event) => {
+      if (isLeaving.value) return;
       translateX.value = event.translationX;
       translateY.value = event.translationY;
     })
     .onEnd((event) => {
+      if (isLeaving.value) return;
       const committedRight = event.translationX > SWIPE_THRESHOLD || event.velocityX > VELOCITY_THRESHOLD;
       const committedLeft = event.translationX < -SWIPE_THRESHOLD || event.velocityX < -VELOCITY_THRESHOLD;
 
