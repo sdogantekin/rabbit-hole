@@ -23,6 +23,13 @@ const config: ExpoConfig = {
   },
   android: {
     package: 'com.sdogantekin.rabbithole',
+    // Firebase Analytics adds these by default. The app has no ads and the privacy policy says
+    // no advertising identifiers are collected; firebase.json turns off the matching collection.
+    blockedPermissions: [
+      'com.google.android.gms.permission.AD_ID',
+      'android.permission.ACCESS_ADSERVICES_AD_ID',
+      'android.permission.ACCESS_ADSERVICES_ATTRIBUTION',
+    ],
     googleServicesFile: './google-services.json',
     adaptiveIcon: {
       // Sampled directly from the icon artwork's own background (icons/appstore.png) rather
