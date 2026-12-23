@@ -103,7 +103,8 @@ Directly comparable apps already exist: **WikiTok**, **WikiUp**, and **WikiScrol
   Italy) have ruled standard GA setups don't fully satisfy GDPR due to US data transfer.
   Mitigations taken: dedicated GA account (not bundled with other projects), account region
   set to Germany, all optional data-sharing toggles (Google products/services, benchmarking,
-  technical support, account specialists) turned off. Collection is **on by default**,
+  technical support, account specialists) turned off, and advertising ID collection and ad
+  signals disabled (`firebase.json`, `blockedPermissions` in `app.config.ts`). Collection is **on by default**,
   matching the existing `profiles.analytics_opt_in` column's own `?? true` convention (an
   opt-out design, not opt-in) — an explicit opt-out is honored once the profile loads (see
   `lib/analytics`/`components/app-shell/AnalyticsConsentSync.tsx`). Events instrumented so

@@ -28,7 +28,7 @@ import { useAuthStore } from '@/lib/store/auth-store';
 import { useOnboardingStore } from '@/lib/store/onboarding-store';
 import { supabase } from '@/lib/supabase/client';
 import { useEarnedBadgesQuery } from '@/lib/supabase/queries/badges';
-import { signOutOfGoogle } from '@/lib/supabase/queries/auth';
+import { linkGuestToGoogle, signOutOfGoogle } from '@/lib/supabase/queries/auth';
 import { useProfileQuery, useUpdateProfileMutation, useUploadAvatarMutation } from '@/lib/supabase/queries/profile';
 import { useSavedArticlesQuery } from '@/lib/supabase/queries/saved-articles';
 import { useInterestWeightsQuery } from '@/lib/supabase/queries/user-interests';
@@ -59,6 +59,7 @@ export default function Profile() {
   const [nameEditorOpen, setNameEditorOpen] = useState(false);
   const [nameDraft, setNameDraft] = useState('');
   const [nameError, setNameError] = useState<string | null>(null);
+  const [isLinking, setIsLinking] = useState(false);
 
   const discoveryScore = profile?.discovery_score ?? 0;
   const level = 1 + Math.floor(discoveryScore / XP_PER_LEVEL);
@@ -86,6 +87,25 @@ export default function Profile() {
     router.replace('/(onboarding)/intro');
   };
 
+  // On success the auth listener in app/_layout.tsx updates the session, which hides the
+  // guest-only UI here.
+  const handleLinkGoogle = async () => {
+    setIsLinking(true);
+    try {
+      const result = await linkGuestToGoogle();
+      if (result === 'linked') {
+        Alert.alert(t('profile.linkGoogle.successTitle'), t('profile.linkGoogle.successBody'));
+      } else if (result === 'already-in-use') {
+        Alert.alert(t('profile.linkGoogle.inUseTitle'), t('profile.linkGoogle.inUseBody'));
+      }
+    } catch (err) {
+      console.error('[profile] linking Google failed', err);
+      Alert.alert(t('profile.linkGoogle.errorTitle'), t('profile.linkGoogle.errorBody'));
+    } finally {
+      setIsLinking(false);
+    }
+  };
+
   // A Google account can just sign back in, so it logs out on a single tap. A guest can't:
   // the anonymous user has no credentials, so signing out loses it for good.
   const handleLogout = () => {
@@ -95,6 +115,7 @@ export default function Profile() {
     }
     Alert.alert(t('profile.guestLogout.title'), t('profile.guestLogout.body'), [
       { text: t('profile.guestLogout.cancelCta'), style: 'cancel' },
+      { text: t('profile.linkGoogle.cta'), onPress: handleLinkGoogle },
       { text: t('profile.guestLogout.confirmCta'), style: 'destructive', onPress: logOut },
     ]);
   };
@@ -174,6 +195,21 @@ export default function Profile() {
           </Text>
         </View>
       </View>
+
+      {session?.user.is_anonymous ? (
+        <View style={styles.linkGoogleCard}>
+          <Text style={styles.linkGoogleTitle}>{t('profile.linkGoogle.title')}</Text>
+          <Text style={styles.linkGoogleBody}>{t('profile.linkGoogle.body')}</Text>
+          <Pressable
+            onPress={handleLinkGoogle}
+            disabled={isLinking}
+            style={[styles.linkGoogleButton, { opacity: isLinking ? 0.6 : 1 }]}
+          >
+            <Ionicons name="logo-google" size={16} color="#fff" />
+            <Text style={styles.linkGoogleButtonText}>{t('profile.linkGoogle.cta')}</Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       <View style={styles.statsRow}>
         <StatTile
@@ -396,6 +432,20 @@ const styles = {
   levelProgressFill: { height: '100%' as const, borderRadius: 2, backgroundColor: colors.accent },
   levelProgressText: { fontFamily: fonts.sans, fontSize: 10.5, color: colors.inkFaint, marginTop: 3 },
   accountText: { fontFamily: fonts.sans, fontSize: 12.5, color: colors.inkFaint, marginTop: 5 },
+  linkGoogleCard: { backgroundColor: colors.surface, borderRadius: 16, padding: 16, gap: 8 },
+  linkGoogleTitle: { fontFamily: fonts.sansSemiBold, fontSize: 14, color: colors.ink },
+  linkGoogleBody: { fontFamily: fonts.sans, fontSize: 12.5, lineHeight: 18, color: colors.inkMuted },
+  linkGoogleButton: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    gap: 8,
+    padding: 12,
+    borderRadius: 14,
+    backgroundColor: colors.ink,
+    marginTop: 4,
+  },
+  linkGoogleButtonText: { fontFamily: fonts.sansSemiBold, fontSize: 14, color: '#fff' },
   statsRow: { flexDirection: 'row' as const, gap: 10 },
   statTile: {
     flex: 1,
