@@ -1,10 +1,11 @@
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { SwipeControls } from '@/components/swipe-deck/SwipeControls';
 import { SwipeDeck, type SwipeDeckHandle } from '@/components/swipe-deck/SwipeDeck';
-import { INITIAL_BATCH_SIZE, PREFETCH_THRESHOLD, REFILL_BATCH_SIZE } from '@/constants/feed';
+import { IMAGE_PREFETCH_COUNT, INITIAL_BATCH_SIZE, PREFETCH_THRESHOLD, REFILL_BATCH_SIZE } from '@/constants/feed';
 import { colors, fonts } from '@/constants/theme';
 import { t } from '@/lib/localization';
 import { useAuthStore } from '@/lib/store/auth-store';
@@ -42,6 +43,7 @@ export default function Feed() {
   // guarded against.
   const lastLoadedEpoch = useRef<number | null>(null);
   const deckRef = useRef<SwipeDeckHandle>(null);
+  const prefetchedImages = useRef(new Set<string>());
 
   const remainingCards = deck.slice(currentIndex);
 
@@ -98,6 +100,16 @@ export default function Feed() {
       loadBatch(REFILL_BATCH_SIZE);
     }
   }, [remainingCards.length, caughtUp, refillFailed, fetchNextBatch.isPending, loadBatch]);
+
+  // Downloads the images of the cards behind the top one, so they are ready when their turn
+  // comes. Each URL is requested once; if that fails, the card loads its image itself.
+  useEffect(() => {
+    for (const { thumbnailUrl } of deck.slice(currentIndex + 1, currentIndex + 1 + IMAGE_PREFETCH_COUNT)) {
+      if (!thumbnailUrl || prefetchedImages.current.has(thumbnailUrl)) continue;
+      prefetchedImages.current.add(thumbnailUrl);
+      Image.prefetch(thumbnailUrl).catch(() => {});
+    }
+  }, [deck, currentIndex]);
 
   const handleSwipe = (card: FeedCard, direction: 'like' | 'skip') => {
     // Fire-and-continue: the deck advances immediately regardless of network speed
