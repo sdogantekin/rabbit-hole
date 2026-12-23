@@ -23,6 +23,12 @@ const DEFAULT_RETRY_SECONDS = 5;
 
 const LIST_TITLE = /^(lists?|outline|index|timeline|glossary) of\b/i;
 
+// "<Country> at the <year> Summer Olympics": formulaic pages with little to read.
+const OLYMPICS_TITLE = / at the \d{4} (Summer|Winter) Olympics$/;
+
+// Articles that don't belong in the feed and that no general rule catches. Exact titles.
+const BLOCKED_TITLES = new Set(['Alligator bait', 'Naturism', 'Nazi punk', 'Nudity']);
+
 // Sexual anatomy, sexuality and pornography (the app is 13+). Matched against the title and
 // the short description only, never the extract. "sexual" alone is deliberately not a match,
 // so biology articles such as "Sexual dimorphism" stay, and "phallus" only matches as the
@@ -41,8 +47,13 @@ const SENSITIVE = new RegExp(
   'i',
 );
 
-export function isListTitle(title: string): boolean {
-  return LIST_TITLE.test(title);
+// The checks that need nothing but the title.
+export function titleRejectReason(title: string): RejectReason | null {
+  if (LIST_TITLE.test(title)) return 'list';
+  if (OLYMPICS_TITLE.test(title)) return 'olympics';
+  if (BLOCKED_TITLES.has(title)) return 'blocked';
+  if (isSensitive(title, '')) return 'sensitive';
+  return null;
 }
 
 export function isSensitive(title: string, description: string): boolean {
@@ -177,7 +188,15 @@ export interface FeedArticle {
   sourceUrl: string;
 }
 
-export type RejectReason = 'list' | 'no-image' | 'sensitive' | 'not-standard' | 'too-short' | 'fetch-failed';
+export type RejectReason =
+  | 'list'
+  | 'olympics'
+  | 'blocked'
+  | 'sensitive'
+  | 'no-image'
+  | 'not-standard'
+  | 'too-short'
+  | 'fetch-failed';
 
 interface CollectOptions {
   searchQuery: string;
@@ -203,8 +222,8 @@ export async function collectFeedArticles({ searchQuery, count, deadline, findKn
     for (const candidate of results) {
       if (seen.has(candidate.pageid)) continue;
       seen.add(candidate.pageid);
-      if (isListTitle(candidate.title)) rejected.push({ title: candidate.title, reason: 'list' });
-      else if (isSensitive(candidate.title, '')) rejected.push({ title: candidate.title, reason: 'sensitive' });
+      const titleReason = titleRejectReason(candidate.title);
+      if (titleReason) rejected.push({ title: candidate.title, reason: titleReason });
       else if (!candidate.imageUrl) rejected.push({ title: candidate.title, reason: 'no-image' });
       else eligible.push({ ...candidate, imageUrl: candidate.imageUrl });
     }

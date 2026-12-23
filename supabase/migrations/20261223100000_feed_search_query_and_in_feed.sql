@@ -6,14 +6,14 @@ alter table public.interest_categories add column search_query text;
 update public.interest_categories c
 set search_query = q.search_query
 from (values
-  ('science', 'articletopic:physics|chemistry|biology|mathematics hastemplate:"Good article"'),
-  ('history', 'articletopic:history -articletopic:biography hastemplate:"Good article"'),
-  ('arts-literature', 'articletopic:visual-arts|literature|architecture hastemplate:"Good article"'),
-  ('technology', 'articletopic:technology|computing|engineering hastemplate:"Good article"'),
+  ('science', 'articletopic:physics|chemistry|mathematics -articletopic:biology hastemplate:"Good article|Featured article"'),
+  ('history', 'articletopic:history -articletopic:biography -articletopic:philosophy-and-religion|literature hastemplate:"Good article"'),
+  ('arts-literature', 'articletopic:visual-arts|literature -articletopic:architecture hastemplate:"Good article|Featured article"'),
+  ('technology', 'articletopic:computing|technology -articletopic:transportation -articletopic:military-and-warfare hastemplate:"Good article|Featured article"'),
   ('space', 'articletopic:space hastemplate:"Good article"'),
   ('nature', 'articletopic:biology hastemplate:"Good article"'),
-  ('geography', 'articletopic:geographical hastemplate:"Good article"'),
-  ('philosophy', 'incategory:"Concepts in ethics|Concepts in metaphysics|Concepts in epistemology|Thought experiments|Paradoxes|Philosophical theories|Ancient Greek philosophers|20th-century German philosophers|Stoicism|Existentialism|Philosophical concepts|Ancient Greek ethicists"'),
+  ('geography', 'articletopic:geographical -articletopic:architecture hastemplate:"Good article"'),
+  ('philosophy', 'incategory:"Concepts in ethics|Concepts in metaphysics|Concepts in epistemology|Thought experiments|Paradoxes|Philosophical theories|Ancient Greek philosophers|Stoicism|Existentialism|Existentialists|Enlightenment philosophers|Philosophical concepts|Ancient Greek ethicists|Epicurean philosophers|Philosophers of mind"'),
   ('anthropology', 'incategory:"Cultural anthropology|Rites of passage|Human evolution|Archaeological cultures|Death customs|Traditions"'),
   ('mythology', 'incategory:"Greek mythology|Norse gods|Greek legendary creatures|Dragons|Egyptian gods|Greek goddesses|Legendary creatures|Mythological hybrids"'),
   ('urban-legends', 'incategory:"Urban legends|American urban legends|Cryptids|Creepypastas|Japanese urban legends|Legendary treasures|Ghosts|Hoaxes in the United States|Sea monsters|Hominid cryptids"'),

@@ -35,7 +35,7 @@ export const INTEREST_CATEGORIES: InterestCategory[] = [
     label: 'Science',
     icon: 'flask-outline',
     searchQuery:
-      'articletopic:physics|chemistry|biology|mathematics hastemplate:"Good article"',
+      'articletopic:physics|chemistry|mathematics -articletopic:biology hastemplate:"Good article|Featured article"',
     hue: 0,
   },
   {
@@ -44,7 +44,7 @@ export const INTEREST_CATEGORIES: InterestCategory[] = [
     label: 'History',
     icon: 'time-outline',
     searchQuery:
-      'articletopic:history -articletopic:biography hastemplate:"Good article"',
+      'articletopic:history -articletopic:biography -articletopic:philosophy-and-religion|literature hastemplate:"Good article"',
     hue: 20,
   },
   {
@@ -53,7 +53,7 @@ export const INTEREST_CATEGORIES: InterestCategory[] = [
     label: 'Arts & Literature',
     icon: 'color-palette-outline',
     searchQuery:
-      'articletopic:visual-arts|literature|architecture hastemplate:"Good article"',
+      'articletopic:visual-arts|literature -articletopic:architecture hastemplate:"Good article|Featured article"',
     hue: 40,
   },
   {
@@ -62,7 +62,7 @@ export const INTEREST_CATEGORIES: InterestCategory[] = [
     label: 'Technology',
     icon: 'hardware-chip-outline',
     searchQuery:
-      'articletopic:technology|computing|engineering hastemplate:"Good article"',
+      'articletopic:computing|technology -articletopic:transportation -articletopic:military-and-warfare hastemplate:"Good article|Featured article"',
     hue: 60,
   },
   {
@@ -89,7 +89,7 @@ export const INTEREST_CATEGORIES: InterestCategory[] = [
     label: 'Geography & Places',
     icon: 'earth-outline',
     searchQuery:
-      'articletopic:geographical hastemplate:"Good article"',
+      'articletopic:geographical -articletopic:architecture hastemplate:"Good article"',
     hue: 120,
   },
   {
@@ -98,7 +98,7 @@ export const INTEREST_CATEGORIES: InterestCategory[] = [
     label: 'Philosophy',
     icon: 'bulb-outline',
     searchQuery:
-      'incategory:"Concepts in ethics|Concepts in metaphysics|Concepts in epistemology|Thought experiments|Paradoxes|Philosophical theories|Ancient Greek philosophers|20th-century German philosophers|Stoicism|Existentialism|Philosophical concepts|Ancient Greek ethicists"',
+      'incategory:"Concepts in ethics|Concepts in metaphysics|Concepts in epistemology|Thought experiments|Paradoxes|Philosophical theories|Ancient Greek philosophers|Stoicism|Existentialism|Existentialists|Enlightenment philosophers|Philosophical concepts|Ancient Greek ethicists|Epicurean philosophers|Philosophers of mind"',
     hue: 140,
   },
   {

@@ -1,4 +1,5 @@
 import { createUserScopedClient } from '../_shared/supabase-client.ts';
+import { createRefiller } from './refill.ts';
 import {
   pickExplorationCategories,
   shuffle,
@@ -10,10 +11,6 @@ import {
 const DEFAULT_BATCH_SIZE = 15;
 const EXPLORATION_SHARE = 0.1;
 const BACKFILL_BUFFER = 5;
-// The user is waiting on this request, so a refill returns whatever it found by then.
-const REFILL_DURATION_MS = 4_000;
-// wiki-proxy limits its own requests per call, so parallel refills would multiply them.
-const MAX_CONCURRENT_REFILLS = 2;
 
 Deno.serve(async (req: Request) => {
   try {
@@ -55,25 +52,7 @@ Deno.serve(async (req: Request) => {
 
     const tally = tallyByCategory([...personalizedPicks, ...explorationPicks]);
 
-    let activeRefills = 0;
-    const waitingRefills: Array<() => void> = [];
-    const refill = async (categoryId: string, count: number) => {
-      if (activeRefills >= MAX_CONCURRENT_REFILLS) {
-        await new Promise<void>((resolve) => waitingRefills.push(resolve));
-      } else {
-        activeRefills++;
-      }
-      try {
-        await supabase.functions.invoke('wiki-proxy', {
-          body: { categoryId, count, maxDurationMs: REFILL_DURATION_MS },
-        });
-      } finally {
-        // Hand the slot straight to the next in line, if any.
-        const next = waitingRefills.shift();
-        if (next) next();
-        else activeRefills--;
-      }
-    };
+    const refill = createRefiller((body) => supabase.functions.invoke('wiki-proxy', { body }));
 
     const resultsByCategory = await Promise.all(
       [...tally.entries()].map(async ([categoryId, neededCount]) => {
