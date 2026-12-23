@@ -21,8 +21,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AnalyticsConsentSync } from '@/components/app-shell/AnalyticsConsentSync';
 import { SplashScreenMimic } from '@/components/app-shell/SplashScreenMimic';
-import { BadgeEarnedSheet } from '@/components/gamification/BadgeEarnedSheet';
-import { LevelUpSheet } from '@/components/gamification/LevelUpSheet';
+import { CelebrationSheet } from '@/components/gamification/CelebrationSheet';
 import { supabase } from '@/lib/supabase/client';
 import { useAuthStore } from '@/lib/store/auth-store';
 
@@ -91,8 +90,7 @@ export default function RootLayout() {
             <Stack.Screen name="(onboarding)" />
             <Stack.Screen name="(tabs)" />
           </Stack>
-          <BadgeEarnedSheet />
-          <LevelUpSheet />
+          <CelebrationSheet />
           <AnalyticsConsentSync />
         </QueryClientProvider>
       </SafeAreaProvider>

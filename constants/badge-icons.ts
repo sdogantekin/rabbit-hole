@@ -5,7 +5,7 @@ import type { ImageSourcePropType } from 'react-native';
 // hand-drawn reference sheet in assets/badges/, one file per badge).
 //
 // Any badge id missing here falls back to a generic Ionicons glyph (see profile.tsx and
-// BadgeEarnedSheet) rather than blocking the feature on artwork.
+// CelebrationSheet) rather than blocking the feature on artwork.
 export const BADGE_ICONS: Partial<Record<string, ImageSourcePropType>> = {
   'first-like': require('../assets/badges/first-like.png'),
   explorer: require('../assets/badges/explorer.png'),
