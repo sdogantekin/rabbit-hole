@@ -190,7 +190,7 @@ export const en = {
   privacy: {
     title: 'Privacy & consent',
     analyticsLabel: 'Product analytics',
-    analyticsBody: 'Beyond basic crash reporting. EU-hosted.',
+    analyticsBody: 'Uses Google Analytics to help us improve the app. On by default, turn it off anytime.',
     leaderboardLabel: 'Public leaderboard',
     leaderboardBody: 'Off by default — opt in to compare discovery scores.',
     doneCta: 'Done',
