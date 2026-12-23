@@ -10,6 +10,7 @@ interface SecondaryAction {
   // matches the two distinct summary states in the reference mockups.
   variant: 'solid' | 'outline';
   disabled?: boolean;
+  errorMessage?: string;
 }
 
 interface QuizSummaryCardProps {
@@ -18,9 +19,10 @@ interface QuizSummaryCardProps {
   xpAwarded: number;
   onDone: () => void;
   secondaryAction?: SecondaryAction;
+  onReview?: () => void;
 }
 
-export function QuizSummaryCard({ score, totalQuestions, xpAwarded, onDone, secondaryAction }: QuizSummaryCardProps) {
+export function QuizSummaryCard({ score, totalQuestions, xpAwarded, onDone, secondaryAction, onReview }: QuizSummaryCardProps) {
   const accuracy = totalQuestions > 0 ? score / totalQuestions : 0;
   const headline =
     accuracy >= 0.8
@@ -61,6 +63,12 @@ export function QuizSummaryCard({ score, totalQuestions, xpAwarded, onDone, seco
           </Text>
         </Pressable>
       ) : null}
+      {secondaryAction?.errorMessage ? <Text style={styles.errorText}>{secondaryAction.errorMessage}</Text> : null}
+      {onReview ? (
+        <Pressable onPress={onReview} style={[styles.secondaryButton, { backgroundColor: colors.neutralWashStrong }]}>
+          <Text style={[styles.secondaryButtonText, { color: colors.ink }]}>{t('quiz.reviewCta')}</Text>
+        </Pressable>
+      ) : null}
       <Pressable onPress={onDone} style={styles.doneButton}>
         <Text style={styles.doneButtonText}>{t('quiz.doneCta')}</Text>
       </Pressable>
@@ -94,6 +102,7 @@ const styles = {
     alignItems: 'center' as const,
   },
   secondaryButtonText: { fontFamily: fonts.sansSemiBold, fontSize: 15 },
+  errorText: { fontFamily: fonts.sans, fontSize: 13, color: colors.negative },
   doneButton: {
     width: '100%' as const,
     padding: 14,

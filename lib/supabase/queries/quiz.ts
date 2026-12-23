@@ -89,6 +89,7 @@ export function useCompleteQuizMutation(userId: string | undefined) {
       // XP/streak just changed server-side, and evaluate_and_award_badges may have earned
       // new ones (D14, gamification.md §5).
       queryClient.invalidateQueries({ queryKey: ['profile', userId] });
+      queryClient.invalidateQueries({ queryKey: ['my-quizzes', userId] });
       queryClient.invalidateQueries({ queryKey: ['earned-badges', userId] });
       announceBadges(newlyEarnedBadges);
       announceLevelUp(newLevel);

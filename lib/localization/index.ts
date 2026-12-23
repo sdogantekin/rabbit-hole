@@ -17,6 +17,10 @@ function resolve(path: string): unknown {
     );
 }
 
+export function formatDate(iso: string): string {
+  return new Date(iso).toLocaleDateString(currentLocale, { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
 export function t(path: string, vars?: Vars): string {
   const value = resolve(path);
   if (typeof value !== 'string') {

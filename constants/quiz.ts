@@ -14,6 +14,9 @@ export const MAX_ARTICLES_FOR_QUIZ = 15;
 // requirements.md §6.4 calls these "short" quizzes; one question per source article, capped.
 export const MAX_QUESTIONS_PER_QUIZ = 10;
 
+// How many of the user's own quizzes the Quiz tab shows before "See all".
+export const RECENT_QUIZZES_COUNT = 5;
+
 // design.md §6: "larger amount per correct quiz answer" than per-swipe XP (not yet built).
 export const QUIZ_XP_PER_CORRECT_ANSWER = 15;
 

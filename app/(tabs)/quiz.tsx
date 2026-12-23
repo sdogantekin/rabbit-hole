@@ -1,22 +1,24 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, Share, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { LeaderboardSheet } from '@/components/quiz/LeaderboardSheet';
+import { MyQuizRow } from '@/components/quiz/MyQuizRow';
 import { QuizHomeCard } from '@/components/quiz/QuizHomeCard';
+import { QuizListStatus } from '@/components/quiz/QuizListStatus';
 import { QuizQuestionCard } from '@/components/quiz/QuizQuestionCard';
 import { QuizSummaryCard } from '@/components/quiz/QuizSummaryCard';
-import { MIN_LIKES_TO_UNLOCK_QUIZ, SHARED_QUIZ_LINK_BASE } from '@/constants/quiz';
+import { MIN_LIKES_TO_UNLOCK_QUIZ, RECENT_QUIZZES_COUNT } from '@/constants/quiz';
 import { colors, fonts } from '@/constants/theme';
 import { t } from '@/lib/localization';
 import { useAuthStore } from '@/lib/store/auth-store';
 import { useQuizStore } from '@/lib/store/quiz-store';
+import { useMyQuizzesQuery } from '@/lib/supabase/queries/my-quizzes';
 import { useCompleteQuizMutation, useGenerateQuizMutation } from '@/lib/supabase/queries/quiz';
 import { useSavedArticlesQuery } from '@/lib/supabase/queries/saved-articles';
-import {
-  useMySharedQuizzesQuery,
-  usePlayedSharedQuizzesQuery,
-  useShareQuizMutation,
-} from '@/lib/supabase/queries/shared-quiz';
+import { usePlayedSharedQuizzesQuery } from '@/lib/supabase/queries/shared-quiz';
+import { useRefreshOnReturn } from '@/lib/use-refresh-on-return';
+import { useShareQuiz } from '@/lib/use-share-quiz';
 
 interface LeaderboardTarget {
   sharedQuizId: string;
@@ -24,15 +26,19 @@ interface LeaderboardTarget {
 }
 
 export default function Quiz() {
+  const router = useRouter();
   const session = useAuthStore((s) => s.session);
   const userId = session?.user.id;
 
   const { data: saved = [] } = useSavedArticlesQuery(userId);
-  const { data: mySharedQuizzes = [] } = useMySharedQuizzesQuery(userId);
-  const { data: playedSharedQuizzes = [] } = usePlayedSharedQuizzesQuery(userId);
+  const myQuizzesQuery = useMyQuizzesQuery(userId);
+  const playedQuery = usePlayedSharedQuizzesQuery(userId);
+  const myQuizzes = myQuizzesQuery.data ?? [];
+  const playedSharedQuizzes = playedQuery.data ?? [];
+  useRefreshOnReturn('my-quizzes', 'played-shared-quizzes');
   const generateQuiz = useGenerateQuizMutation();
   const completeQuiz = useCompleteQuizMutation(userId);
-  const shareQuiz = useShareQuizMutation(userId);
+  const { shareQuiz, isSharing, shareFailed } = useShareQuiz(userId);
 
   const stage = useQuizStore((s) => s.stage);
   const mode = useQuizStore((s) => s.mode);
@@ -85,21 +91,8 @@ export default function Quiz() {
   };
 
   const handleShare = () => {
-    if (!quizSessionId) return;
-    shareQuiz.mutate(quizSessionId, {
-      onSuccess: async ({ sharedQuizId }) => {
-        const url = `${SHARED_QUIZ_LINK_BASE}?id=${sharedQuizId}`;
-        const message = t('quiz.shareMessage', {
-          score: result?.score ?? 0,
-          total: result?.totalQuestions ?? 0,
-        });
-        try {
-          await Share.share({ message: `${message} ${url}` });
-        } catch {
-          // user dismissed the native share sheet — not an error
-        }
-      },
-    });
+    if (!quizSessionId || !result) return;
+    shareQuiz({ quizSessionId, score: result.score, totalQuestions: result.totalQuestions });
   };
 
   return (
@@ -115,35 +108,44 @@ export default function Quiz() {
             onStart={handleStart}
           />
 
-          {mySharedQuizzes.length > 0 ? (
+          {myQuizzes.length > 0 || !myQuizzesQuery.isSuccess ? (
             <View>
-              <Text style={styles.sectionTitle}>{t('quiz.yourSharedQuizzesTitle')}</Text>
+              <View style={styles.sectionHeader}>
+                <Text style={[styles.sectionTitle, { marginBottom: 0 }]}>{t('quiz.yourQuizzesTitle')}</Text>
+                {myQuizzes.length > RECENT_QUIZZES_COUNT ? (
+                  <Pressable onPress={() => router.push('/quiz/history')} hitSlop={10}>
+                    <Text style={styles.listRowCta}>{t('quiz.seeAllCta')}</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+              <QuizListStatus
+                isError={myQuizzesQuery.isError}
+                isFetching={myQuizzesQuery.isFetching}
+                message={t('quiz.listError')}
+                onRetry={myQuizzesQuery.refetch}
+              />
+              {myQuizzesQuery.isLoading ? <Text style={styles.listRowSubtitle}>{t('quiz.listLoading')}</Text> : null}
               <View style={{ gap: 8 }}>
-                {mySharedQuizzes.map((sq) => {
-                  const title = sq.title ?? t('quiz.ownQuizTitle');
-                  return (
-                    <Pressable
-                      key={sq.sharedQuizId}
-                      onPress={() => setLeaderboardTarget({ sharedQuizId: sq.sharedQuizId, title })}
-                      style={styles.listRow}
-                    >
-                      <View style={{ flex: 1 }}>
-                        <Text style={styles.listRowTitle} numberOfLines={1}>
-                          {title}
-                        </Text>
-                        <Text style={styles.listRowSubtitle}>{t('quiz.playsCountLabel', { count: sq.playCount })}</Text>
-                      </View>
-                      <Text style={styles.listRowCta}>{t('quiz.leaderboardCta')}</Text>
-                    </Pressable>
-                  );
-                })}
+                {myQuizzes.slice(0, RECENT_QUIZZES_COUNT).map((quiz) => (
+                  <MyQuizRow
+                    key={quiz.quizSessionId}
+                    quiz={quiz}
+                    onPress={() => router.push(`/quiz/${quiz.quizSessionId}`)}
+                  />
+                ))}
               </View>
             </View>
           ) : null}
 
-          {playedSharedQuizzes.length > 0 ? (
+          {playedSharedQuizzes.length > 0 || playedQuery.isError ? (
             <View>
               <Text style={styles.sectionTitle}>{t('quiz.playedTitle')}</Text>
+              <QuizListStatus
+                isError={playedQuery.isError}
+                isFetching={playedQuery.isFetching}
+                message={t('quiz.playedListError')}
+                onRetry={playedQuery.refetch}
+              />
               <View style={{ gap: 8 }}>
                 {playedSharedQuizzes.map((pq) => {
                   const title =
@@ -199,11 +201,13 @@ export default function Quiz() {
           xpAwarded={result.xpAwarded}
           onDone={reset}
           secondaryAction={{
-            label: shareQuiz.isPending ? t('quiz.sharing') : t('quiz.shareCta'),
+            label: isSharing ? t('quiz.sharing') : t('quiz.shareCta'),
             onPress: handleShare,
             variant: 'outline',
-            disabled: shareQuiz.isPending,
+            disabled: isSharing,
+            errorMessage: shareFailed ? t('quiz.shareError') : undefined,
           }}
+          onReview={quizSessionId ? () => router.push(`/quiz/${quizSessionId}`) : undefined}
         />
       ) : null}
 
@@ -219,6 +223,12 @@ export default function Quiz() {
 }
 
 const styles = {
+  sectionHeader: {
+    flexDirection: 'row' as const,
+    justifyContent: 'space-between' as const,
+    alignItems: 'center' as const,
+    marginBottom: 10,
+  },
   sectionTitle: { fontFamily: fonts.sansBold, fontSize: 13, color: colors.ink, marginBottom: 10 },
   listRow: {
     flexDirection: 'row' as const,

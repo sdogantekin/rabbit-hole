@@ -58,11 +58,12 @@ export function useShareQuizMutation(userId: string | undefined) {
   return useMutation({
     mutationFn: (quizSessionId: string) => shareQuiz(quizSessionId),
     // Bug found 2026-09-19: this was the only write in the file with no invalidation, so a
-    // freshly shared quiz never showed up in "Your shared quizzes" until something else
+    // freshly shared quiz never showed up in the Quiz tab's list until something else
     // (app restart, a different mutation) happened to refetch it.
-    onSuccess: () => {
+    onSuccess: (_data, quizSessionId) => {
       trackEvent('quiz_shared');
-      queryClient.invalidateQueries({ queryKey: ['my-shared-quizzes', userId] });
+      queryClient.invalidateQueries({ queryKey: ['my-quizzes', userId] });
+      queryClient.invalidateQueries({ queryKey: ['quiz-review', quizSessionId] });
     },
   });
 }
@@ -128,65 +129,7 @@ export function useLeaderboardQuery(sharedQuizId: string | undefined, currentUse
     queryKey: ['shared-quiz-leaderboard', sharedQuizId],
     queryFn: () => fetchLeaderboard(sharedQuizId!, currentUserId!),
     enabled: !!sharedQuizId && !!currentUserId,
-  });
-}
-
-export interface MySharedQuiz {
-  sharedQuizId: string;
-  title: string | null;
-  playCount: number;
-  createdAt: string;
-}
-
-// "playCount" includes the owner's own seeded entry (see share-quiz) — simplest honest
-// number in a link-based model with no fixed invite list to compare against.
-async function fetchMySharedQuizzes(userId: string): Promise<MySharedQuiz[]> {
-  const { data: shares, error: sharesError } = await supabase
-    .from('shared_quizzes')
-    .select('id, source_quiz_session_id, created_at')
-    .eq('owner_user_id', userId)
-    .order('created_at', { ascending: false });
-  if (sharesError) throw sharesError;
-  if (!shares || shares.length === 0) return [];
-
-  const [{ data: plays, error: playsError }, { data: sessions, error: sessionsError }] = await Promise.all([
-    supabase
-      .from('quiz_plays')
-      .select('shared_quiz_id')
-      .in(
-        'shared_quiz_id',
-        shares.map((s) => s.id),
-      ),
-    supabase
-      .from('quiz_sessions')
-      .select('id, title')
-      .in(
-        'id',
-        shares.map((s) => s.source_quiz_session_id),
-      ),
-  ]);
-  if (playsError) throw playsError;
-  if (sessionsError) throw sessionsError;
-
-  const countBySharedQuizId = new Map<string, number>();
-  for (const play of plays ?? []) {
-    countBySharedQuizId.set(play.shared_quiz_id, (countBySharedQuizId.get(play.shared_quiz_id) ?? 0) + 1);
-  }
-  const titleBySessionId = new Map((sessions ?? []).map((s) => [s.id, s.title]));
-
-  return shares.map((s) => ({
-    sharedQuizId: s.id,
-    title: titleBySessionId.get(s.source_quiz_session_id) ?? null,
-    playCount: countBySharedQuizId.get(s.id) ?? 1,
-    createdAt: s.created_at,
-  }));
-}
-
-export function useMySharedQuizzesQuery(userId: string | undefined) {
-  return useQuery({
-    queryKey: ['my-shared-quizzes', userId],
-    queryFn: () => fetchMySharedQuizzes(userId!),
-    enabled: !!userId,
+    retry: false,
   });
 }
 
@@ -199,7 +142,7 @@ export interface PlayedSharedQuiz {
 }
 
 // Shared quizzes this user has played that someone else owns — deliberately excludes their
-// own shared quizzes (those live in useMySharedQuizzesQuery instead).
+// own shared quizzes (those live in useMyQuizzesQuery instead).
 async function fetchPlayedSharedQuizzes(userId: string): Promise<PlayedSharedQuiz[]> {
   const { data: plays, error: playsError } = await supabase
     .from('quiz_plays')
@@ -257,5 +200,8 @@ export function usePlayedSharedQuizzesQuery(userId: string | undefined) {
     queryKey: ['played-shared-quizzes', userId],
     queryFn: () => fetchPlayedSharedQuizzes(userId!),
     enabled: !!userId,
+    // The Supabase client already retries reads; retrying again here would hide a failure for
+    // over 30 seconds before the screen could say so.
+    retry: false,
   });
 }
