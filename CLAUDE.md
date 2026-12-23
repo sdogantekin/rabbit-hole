@@ -57,7 +57,7 @@ RabbitHole is a mobile app that turns Wikipedia into a Tinder-style swipe deck: 
 - One component per file, colocate its styles (NativeWind classes inline, no separate stylesheet files)
 - Server state goes through TanStack Query hooks in `/lib`, never fetched ad hoc inside components
 - Never hardcode secrets. Client env vars via `app.config.ts` + `EXPO_PUBLIC_*`, server secrets via Supabase project secrets
-- Small, focused PRs: one feature or one bugfix, not both
+- Work directly on main, no branches or PRs. One commit per feature or bugfix.
 - Plain, direct commit messages, no filler
 
 ## Non-negotiable guardrails
