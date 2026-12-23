@@ -10,6 +10,10 @@ import {
 const DEFAULT_BATCH_SIZE = 15;
 const EXPLORATION_SHARE = 0.1;
 const BACKFILL_BUFFER = 5;
+// The user is waiting on this request, so a refill returns whatever it found by then.
+const REFILL_DURATION_MS = 4_000;
+// wiki-proxy limits its own requests per call, so parallel refills would multiply them.
+const MAX_CONCURRENT_REFILLS = 2;
 
 Deno.serve(async (req: Request) => {
   try {
@@ -51,6 +55,26 @@ Deno.serve(async (req: Request) => {
 
     const tally = tallyByCategory([...personalizedPicks, ...explorationPicks]);
 
+    let activeRefills = 0;
+    const waitingRefills: Array<() => void> = [];
+    const refill = async (categoryId: string, count: number) => {
+      if (activeRefills >= MAX_CONCURRENT_REFILLS) {
+        await new Promise<void>((resolve) => waitingRefills.push(resolve));
+      } else {
+        activeRefills++;
+      }
+      try {
+        await supabase.functions.invoke('wiki-proxy', {
+          body: { categoryId, count, maxDurationMs: REFILL_DURATION_MS },
+        });
+      } finally {
+        // Hand the slot straight to the next in line, if any.
+        const next = waitingRefills.shift();
+        if (next) next();
+        else activeRefills--;
+      }
+    };
+
     const resultsByCategory = await Promise.all(
       [...tally.entries()].map(async ([categoryId, neededCount]) => {
         let { data: rows } = await supabase.rpc('get_unseen_articles_for_category', {
@@ -63,9 +87,7 @@ Deno.serve(async (req: Request) => {
 
         if (rows.length < neededCount) {
           const shortfall = neededCount - rows.length;
-          await supabase.functions.invoke('wiki-proxy', {
-            body: { categoryId, count: shortfall + BACKFILL_BUFFER },
-          });
+          await refill(categoryId, shortfall + BACKFILL_BUFFER);
           const { data: refilledRows } = await supabase.rpc('get_unseen_articles_for_category', {
             p_user_id: user.id,
             p_category_id: categoryId,

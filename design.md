@@ -16,9 +16,9 @@ The client never talks to Wikimedia or Claude directly. Everything content- or A
 ## 2. Data model (Postgres, via Supabase)
 
 - **profiles** — user_id, display_name, avatar_url, locale, is_premium, streak_count, longest_streak, last_active_date, discovery_score, level
-- **interest_categories** — id, slug, label, icon, wikipedia_category_seed (curated, not auto-generated)
+- **interest_categories** — id, slug, label, icon, search_query (curated, not auto-generated), wikipedia_category_seed (no longer used, kept for rollback)
 - **user_interests** — user_id, category_id, weight (float, this is the core personalization signal)
-- **articles_cache** — wikipedia_pageid, title, extract, thumbnail_url, source_url, categories (array), lang, cached_at, ttl_expires_at
+- **articles_cache** — wikipedia_pageid, title, extract, thumbnail_url, source_url, categories (array), lang, cached_at, ttl_expires_at, in_feed (passed the feed filters in §3)
 - **swipes** — id, user_id, article_pageid, direction (like/skip), category_id, created_at
 - **saved_articles** — user_id, article_pageid, saved_at (derived from likes, kept separate for a clean "saved" view)
 - **quiz_sessions** — id, user_id, created_at, score, total_questions
@@ -31,8 +31,10 @@ The client never talks to Wikimedia or Claude directly. Everything content- or A
 
 - Use the Wikimedia REST API (`api.wikimedia.org/core/v1/wikipedia/{lang}/page/{title}/summary`) for card content: it already returns a short lead extract plus a thumbnail, so no LLM rewriting is needed for the feed itself.
 - Use the search endpoint (`.../search/page?q=...`) for the in-app search/browse feature.
-- Category membership isn't exposed cleanly on the newer REST API; pull it via the older Action API (`action=query&list=categorymembers`) inside the `wiki-proxy` function, and treat raw category trees as noisy input that needs the curated `interest_categories` mapping layered on top, not used directly.
-- **Rate limits and etiquette:** register a Wikimedia developer account and use a personal API token for the authenticated tier (materially higher hourly limit than anonymous access). Always send a descriptive User-Agent identifying the app and a contact method, per Wikimedia's etiquette expectations. Cache aggressively in `articles_cache` with a multi-week TTL since encyclopedia content doesn't change fast, so the app should rarely need to re-fetch the same article.
+- **Finding candidates:** `wiki-proxy` runs each topic's curated `search_query` through the Action API (`generator=search`, `gsrsort=random`, `prop=pageimages`), so one request returns up to 50 articles with their card images. Most topics combine `articletopic:` with `hastemplate:"Good article"`; topics where that fits badly use a curated `incategory:` list. Don't use `deepcat:`, it returns unrelated articles. Search can fail with HTTP 200 and a "too busy" error body, which is retried.
+- **Card images:** ask for an 800px thumbnail and store the URL the API returns (usually 960px wide). Wikimedia only serves fixed widths, so never build a thumbnail URL by hand. `pageimages` returns freely licensed images only; don't add `pilicense=any`.
+- **Feed filters:** an article enters the feed (`articles_cache.in_feed = true`) only if it has an image, isn't a "List of…"-style page, has summary type `standard`, has an extract of at least 30 words, and isn't about sexual anatomy, sexuality or pornography (matched on title and short description only). Rows that don't qualify are kept, because saved articles, quizzes and badges read them.
+- **Rate limits and etiquette:** register a Wikimedia developer account and use a personal API token for the authenticated tier (materially higher hourly limit than anonymous access). Always send a descriptive User-Agent identifying the app and a contact method, per Wikimedia's etiquette expectations. Cache aggressively in `articles_cache` with a multi-week TTL since encyclopedia content doesn't change fast, so the app should rarely need to re-fetch the same article. `wiki-proxy` makes at most 3 summary requests at once and `get-feed` refills at most 2 topics at once. A 429 is logged and its `Retry-After` honoured within the call's time limit (4 seconds from `get-feed`, longer when filling the pool); after that the call returns what it has.
 - **Attribution (legal requirement, not styling):** every card and every shared image must credit Wikipedia and link to the source article and its CC BY-SA license. Images from Wikimedia Commons often carry separate authorship/licensing and should be checked via the image info metadata rather than assumed to inherit the article's license.
 - **Trademark:** don't use "Wikipedia," "Wiki," or Wikimedia's logo in the app's name, icon, or marketing in a way that could imply official affiliation.
 

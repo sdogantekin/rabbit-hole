@@ -13,79 +13,238 @@ const ACTION_API = 'https://en.wikipedia.org/w/api.php';
 // content_urls} — verified working directly against the live API before wiring this up.
 const REST_SUMMARY_API = 'https://en.wikipedia.org/api/rest_v1/page/summary';
 
-interface CategoryMember {
-  pageid: number;
-  title: string;
+const SEARCH_PAGE_SIZE = 50;
+// Some topics have a free image on only a small share of their articles, so one page of
+// results can yield too few candidates.
+const MAX_SEARCHES = 5;
+const MAX_CONCURRENT_SUMMARIES = 3;
+const MIN_EXTRACT_WORDS = 30;
+const DEFAULT_RETRY_SECONDS = 5;
+
+const LIST_TITLE = /^(lists?|outline|index|timeline|glossary) of\b/i;
+
+// Sexual anatomy, sexuality and pornography (the app is 13+). Matched against the title and
+// the short description only, never the extract. "sexual" alone is deliberately not a match,
+// so biology articles such as "Sexual dimorphism" stay, and "phallus" only matches as the
+// whole title because it is also a genus of fungi.
+const SENSITIVE = new RegExp(
+  '\\b(' +
+    [
+      'vaginas?', 'vaginal', 'vulvas?', 'vulval', 'penis(es)?', 'penile', '^phallus$', 'phallic', 'clitor(is|al)', 'labia', 'scrotum',
+      'testic(le|les|ular)', 'testis', 'testes', 'foreskin', 'hymen', 'g-spot', 'erogenous', 'sex organs?',
+      'sexuality', 'sexual(ly)? (intercourse|acts?|activity|practices?|positions?|arousal|stimulation|fetish(es|ism)?|desire|fantas(y|ies)|penetration|roleplay|explicit|hallucinations?)',
+      'sexuali[sz]ed', '(anal|oral|group|casual|safe|child|intercrural|penetrative) sex', 'sex films?', 'sexploitation', 'casting couch', 'bugchasing', 'lolicon', 'shotacon', 'sex (acts?|positions?|toys?|work|workers?|industry|shops?|dolls?|tourism)',
+      'masturbation', 'orgasms?', 'ejaculation', 'fellatio', 'cunnilingus', 'erectile', 'paraphilias?', 'bdsm',
+      'prostitut(e|es|ion)', 'brothels?', 'erotic(a|ism)?', 'porn', 'porno', 'pornograph(y|ic|er|ers)', 'hentai',
+    ].join('|') +
+    ')\\b',
+  'i',
+);
+
+export function isListTitle(title: string): boolean {
+  return LIST_TITLE.test(title);
 }
 
-async function fetchCategoryMembers(
-  categoryTitle: string,
-  cmtype: 'page' | 'subcat',
-  limit: number,
-): Promise<CategoryMember[]> {
-  const url = new URL(ACTION_API);
-  url.searchParams.set('action', 'query');
-  url.searchParams.set('list', 'categorymembers');
-  url.searchParams.set('cmtitle', categoryTitle);
-  url.searchParams.set('cmtype', cmtype);
-  url.searchParams.set('cmlimit', String(limit));
-  url.searchParams.set('format', 'json');
-
-  const res = await fetch(url, { headers: { 'User-Agent': USER_AGENT } });
-  if (!res.ok) return [];
-  const data = await res.json();
-  return data?.query?.categorymembers ?? [];
+export function isSensitive(title: string, description: string): boolean {
+  return SENSITIVE.test(title) || SENSITIVE.test(description);
 }
 
-// Top-level curated categories (e.g. Category:Science) mostly contain subcategories, not
-// direct article members. A depth-limited crawl (seed + up to 10 immediate subcategories)
-// is enough real article candidates without an unbounded recursive crawl's latency risk.
-export async function discoverCandidateArticles(
-  categoryTitle: string,
-): Promise<CategoryMember[]> {
-  const [directPages, subcats] = await Promise.all([
-    fetchCategoryMembers(categoryTitle, 'page', 500),
-    fetchCategoryMembers(categoryTitle, 'subcat', 10),
-  ]);
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-  const subcatPages = await Promise.all(
-    subcats.map((subcat) => fetchCategoryMembers(subcat.title, 'page', 100)),
-  );
+// Shared by every request in this instance: once Wikimedia asks us to back off, the other
+// in-flight workers must stop too rather than each collecting its own 429.
+let pausedUntil = 0;
 
-  const byPageId = new Map<number, CategoryMember>();
-  for (const member of [directPages, ...subcatPages].flat()) {
-    byPageId.set(member.pageid, member);
+function retryAfterMs(header: string | null): number {
+  if (!header) return DEFAULT_RETRY_SECONDS * 1000;
+  const seconds = Number(header);
+  if (Number.isFinite(seconds)) return seconds * 1000;
+  const date = Date.parse(header);
+  return Number.isNaN(date) ? DEFAULT_RETRY_SECONDS * 1000 : Math.max(0, date - Date.now());
+}
+
+// Resolves to null on a permanent failure, or when `deadline` (epoch ms) leaves no time to
+// wait and try again — callers return what they already have.
+async function fetchJson(url: URL | string, deadline: number) {
+  while (true) {
+    const wait = pausedUntil - Date.now();
+    if (Date.now() + Math.max(0, wait) >= deadline) return null;
+    if (wait > 0) {
+      await sleep(wait);
+      continue;
+    }
+
+    try {
+      const res = await fetch(url, {
+        headers: { 'User-Agent': USER_AGENT },
+        signal: AbortSignal.timeout(deadline - Date.now()),
+      });
+      if (res.status === 429 || res.status === 503) {
+        await res.body?.cancel();
+        const pause = retryAfterMs(res.headers.get('retry-after'));
+        pausedUntil = Math.max(pausedUntil, Date.now() + pause);
+        console.warn(`[wiki-proxy] HTTP ${res.status}, backing off ${pause}ms: ${url}`);
+        continue;
+      }
+      if (!res.ok) {
+        await res.body?.cancel();
+        console.warn(`[wiki-proxy] HTTP ${res.status}: ${url}`);
+        return null;
+      }
+      const data = await res.json();
+      // Search overload arrives as HTTP 200 with an error body.
+      if (data?.error) {
+        console.warn(`[wiki-proxy] API error ${data.error.code}: ${url}`);
+        if (data.error.code !== 'cirrussearch-too-busy-error') return null;
+        await sleep(Math.max(0, Math.min(1000, deadline - Date.now())));
+        continue;
+      }
+      return data;
+    } catch (err) {
+      console.warn(`[wiki-proxy] request failed: ${err instanceof Error ? err.message : err}: ${url}`);
+      return null;
+    }
   }
-  return [...byPageId.values()];
 }
 
-export interface ArticleSummary {
+export interface Candidate {
   pageid: number;
   title: string;
+  /** Null when the article has no freely licensed image. */
+  imageUrl: string | null;
+}
+
+// One random page of search results, each with its card image. `pageimages` returns only
+// freely licensed images by default; don't add pilicense=any. The returned URL is stored
+// as is: Wikimedia serves fixed thumbnail widths and rejects a hand-built 800px one.
+export async function searchCandidates(searchQuery: string, deadline: number): Promise<Candidate[] | null> {
+  const url = new URL(ACTION_API);
+  url.search = new URLSearchParams({
+    action: 'query',
+    format: 'json',
+    formatversion: '2',
+    generator: 'search',
+    gsrsearch: searchQuery,
+    gsrnamespace: '0',
+    gsrsort: 'random',
+    gsrlimit: String(SEARCH_PAGE_SIZE),
+    prop: 'pageimages',
+    piprop: 'thumbnail',
+    pithumbsize: '800',
+    pilimit: String(SEARCH_PAGE_SIZE),
+  }).toString();
+
+  const data = await fetchJson(url, deadline);
+  if (!data) return null;
+  const pages: Array<{ pageid: number; title: string; thumbnail?: { source: string } }> = data.query?.pages ?? [];
+  return pages.map((page) => ({
+    pageid: page.pageid,
+    title: page.title,
+    imageUrl: page.thumbnail?.source ?? null,
+  }));
+}
+
+interface ArticleSummary {
+  type: string;
+  title: string;
+  description: string;
   extract: string;
-  thumbnailUrl: string | null;
   sourceUrl: string;
 }
 
-export async function fetchArticleSummary(title: string): Promise<ArticleSummary | null> {
+async function fetchArticleSummary(title: string, deadline: number): Promise<ArticleSummary | null> {
   const normalizedTitle = title.replaceAll(' ', '_');
   // Anonymous access to this endpoint — design.md's "personal API token for higher limits"
   // applies to api.wikimedia.org's separate gateway, which doesn't expose an equivalent
   // summary resource (see the comment on REST_SUMMARY_API above). Revisit if request
   // volume ever actually needs the higher authenticated-tier limits.
-  const res = await fetch(
-    `${REST_SUMMARY_API}/${encodeURIComponent(normalizedTitle)}`,
-    { headers: { 'User-Agent': USER_AGENT } },
-  );
-  if (!res.ok) return null;
-  const data = await res.json();
-  if (!data?.extract) return null;
-
+  const data = await fetchJson(`${REST_SUMMARY_API}/${encodeURIComponent(normalizedTitle)}`, deadline);
+  if (!data) return null;
   return {
-    pageid: data.pageid,
+    type: data.type ?? '',
     title: data.title,
-    extract: data.extract,
-    thumbnailUrl: data.thumbnail?.source ?? null,
+    description: data.description ?? '',
+    extract: data.extract ?? '',
     sourceUrl: data.content_urls?.desktop?.page ?? `https://en.wikipedia.org/wiki/${encodeURIComponent(normalizedTitle)}`,
   };
+}
+
+export interface FeedArticle {
+  pageid: number;
+  title: string;
+  extract: string;
+  thumbnailUrl: string;
+  sourceUrl: string;
+}
+
+export type RejectReason = 'list' | 'no-image' | 'sensitive' | 'not-standard' | 'too-short' | 'fetch-failed';
+
+interface CollectOptions {
+  searchQuery: string;
+  count: number;
+  /** Epoch ms. Whatever has been collected by then is returned. */
+  deadline: number;
+  /** Page ids among the candidates that need no summary request. */
+  findKnown: (candidates: Candidate[]) => Promise<Set<number>>;
+}
+
+// Finds up to `count` articles good enough for the feed. The cheap checks run on the search
+// result, so an article without an image never costs a summary request.
+export async function collectFeedArticles({ searchQuery, count, deadline, findKnown }: CollectOptions) {
+  const articles: FeedArticle[] = [];
+  const rejected: Array<{ title: string; reason: RejectReason }> = [];
+  const seen = new Set<number>();
+
+  for (let search = 0; search < MAX_SEARCHES && articles.length < count && Date.now() < deadline; search++) {
+    const results = await searchCandidates(searchQuery, deadline);
+    if (!results) break;
+
+    const eligible: Array<Candidate & { imageUrl: string }> = [];
+    for (const candidate of results) {
+      if (seen.has(candidate.pageid)) continue;
+      seen.add(candidate.pageid);
+      if (isListTitle(candidate.title)) rejected.push({ title: candidate.title, reason: 'list' });
+      else if (isSensitive(candidate.title, '')) rejected.push({ title: candidate.title, reason: 'sensitive' });
+      else if (!candidate.imageUrl) rejected.push({ title: candidate.title, reason: 'no-image' });
+      else eligible.push({ ...candidate, imageUrl: candidate.imageUrl });
+    }
+
+    const known = eligible.length > 0 ? await findKnown(eligible) : new Set<number>();
+    const queue = eligible.filter((candidate) => !known.has(candidate.pageid));
+
+    let inFlight = 0;
+    const worker = async () => {
+      // Counting in-flight requests keeps the workers from fetching more than `count` needs.
+      while (articles.length + inFlight < count && Date.now() < deadline) {
+        const candidate = queue.shift();
+        if (!candidate) return;
+        inFlight++;
+        const summary = await fetchArticleSummary(candidate.title, deadline);
+        inFlight--;
+
+        const reason = summary ? rejectReason(summary) : 'fetch-failed';
+        if (!summary || reason) {
+          rejected.push({ title: candidate.title, reason: reason ?? 'fetch-failed' });
+          continue;
+        }
+        articles.push({
+          pageid: candidate.pageid,
+          title: summary.title,
+          extract: summary.extract,
+          thumbnailUrl: candidate.imageUrl,
+          sourceUrl: summary.sourceUrl,
+        });
+      }
+    };
+    await Promise.all(Array.from({ length: MAX_CONCURRENT_SUMMARIES }, worker));
+  }
+
+  return { articles, rejected };
+}
+
+function rejectReason(summary: ArticleSummary): RejectReason | null {
+  if (summary.type !== 'standard') return 'not-standard';
+  if (isSensitive(summary.title, summary.description)) return 'sensitive';
+  if (summary.extract.trim().split(/\s+/).length < MIN_EXTRACT_WORDS) return 'too-short';
+  return null;
 }
