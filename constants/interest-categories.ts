@@ -22,7 +22,8 @@ export const BASELINE_WEIGHT = 1.0;
 
 // Curated, not auto-generated from raw Wikipedia categories (see CLAUDE.md).
 // Keep this in sync with supabase/migrations/20260904232051_init_onboarding_schema.sql and
-// supabase/migrations/20260918120000_add_interest_categories.sql.
+// supabase/migrations/20260918120000_add_interest_categories.sql, plus the seed fix in
+// supabase/migrations/20261223090000_fix_nature_category_seed.sql.
 // Hues are recomputed evenly across the full list any time a category is added or removed
 // (currently 360/18 = 20° apart) — not appended ad hoc — to keep the accent/tint spread even.
 export const INTEREST_CATEGORIES: InterestCategory[] = [
@@ -71,7 +72,7 @@ export const INTEREST_CATEGORIES: InterestCategory[] = [
     slug: 'nature',
     label: 'Nature & Wildlife',
     icon: 'leaf-outline',
-    wikipediaCategorySeed: 'Category:Nature',
+    wikipediaCategorySeed: 'Category:Wildlife',
     hue: 100,
   },
   {
