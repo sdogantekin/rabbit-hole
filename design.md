@@ -43,7 +43,7 @@ The client never talks to Wikimedia or Claude directly. Everything content- or A
 **v1 — category-weighted sampling (rule-based, no ML infra needed):**
 - Onboarding sets initial weight 1.0 on each chosen interest category.
 - Like: increase weight on the article's categories by a small delta, capped.
-- Skip: decrease weight by a smaller delta, floored above zero so a category never fully disappears (avoids permanently losing a topic a user might warm back up to).
+- Skip: decrease weight by a smaller delta, floored above zero so a category never fully disappears (avoids permanently losing a topic a user might warm back up to). A category the user picked never goes below 0.5 (a trigger on `user_interests`); the others go down to 0.1.
 - Next card batch: sample categories proportionally to current weights (weighted random, not strict top-N, to keep the feed feeling varied), then pull unseen cached articles from those categories.
 - Reserve roughly 10% of each batch for categories outside the user's current top weights, so the feed keeps surfacing new interests instead of narrowing into a filter bubble. This is a classic exploration-vs-exploitation tradeoff; a simple fixed percentage is enough for v1, no need for a full bandit algorithm yet.
 
