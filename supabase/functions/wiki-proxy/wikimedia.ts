@@ -18,6 +18,9 @@ const SEARCH_PAGE_SIZE = 50;
 // results can yield too few candidates.
 const MAX_SEARCHES = 5;
 const MAX_CONCURRENT_SUMMARIES = 3;
+const IMAGE_WIDTH = 800;
+// Tried, largest first, for articles whose original image is narrower than IMAGE_WIDTH.
+const SMALLER_IMAGE_WIDTHS = [500, 330, 250];
 const MIN_EXTRACT_WORDS = 30;
 const DEFAULT_RETRY_SECONDS = 5;
 
@@ -131,8 +134,50 @@ async function fetchJson(url: URL | string, budget: RequestBudget) {
 export interface Candidate {
   pageid: number;
   title: string;
-  /** Null when the article has no freely licensed image. */
+  /** Null when the article has no freely licensed image, or only a tiny one. */
   imageUrl: string | null;
+}
+
+interface ImagePage {
+  pageid: number;
+  title: string;
+  thumbnail?: { source: string };
+}
+
+// When the original is narrower than the requested size, the API returns the original file's
+// URL. Wikimedia throttles those for generic clients such as the app's Android image loader
+// (HTTP 429), so only resized images are usable.
+function resizedImageUrl(page: ImagePage): string | null {
+  const source = page.thumbnail?.source;
+  return source && /\/thumb\/.+\/\d+px-/.test(source) ? source : null;
+}
+
+async function fetchSmallerImages(pageIds: number[], budget: RequestBudget): Promise<Map<number, string>> {
+  const responses = await Promise.all(
+    SMALLER_IMAGE_WIDTHS.map((width) => {
+      const url = new URL(ACTION_API);
+      url.search = new URLSearchParams({
+        action: 'query',
+        format: 'json',
+        formatversion: '2',
+        pageids: pageIds.join('|'),
+        prop: 'pageimages',
+        piprop: 'thumbnail',
+        pithumbsize: String(width),
+        pilimit: String(SEARCH_PAGE_SIZE),
+      }).toString();
+      return fetchJson(url, budget);
+    }),
+  );
+
+  const images = new Map<number, string>();
+  for (const data of responses) {
+    for (const page of (data?.query?.pages ?? []) as ImagePage[]) {
+      const imageUrl = resizedImageUrl(page);
+      if (imageUrl && !images.has(page.pageid)) images.set(page.pageid, imageUrl);
+    }
+  }
+  return images;
 }
 
 // One random page of search results, each with its card image. `pageimages` returns only
@@ -151,17 +196,20 @@ async function searchCandidates(searchQuery: string, budget: RequestBudget): Pro
     gsrlimit: String(SEARCH_PAGE_SIZE),
     prop: 'pageimages',
     piprop: 'thumbnail',
-    pithumbsize: '800',
+    pithumbsize: String(IMAGE_WIDTH),
     pilimit: String(SEARCH_PAGE_SIZE),
   }).toString();
 
   const data = await fetchJson(url, budget);
   if (!data) return null;
-  const pages: Array<{ pageid: number; title: string; thumbnail?: { source: string } }> = data.query?.pages ?? [];
+  const pages: ImagePage[] = data.query?.pages ?? [];
+  const smallOriginals = pages.filter((page) => page.thumbnail && !resizedImageUrl(page)).map((page) => page.pageid);
+  const smallerImages =
+    smallOriginals.length > 0 ? await fetchSmallerImages(smallOriginals, budget) : new Map<number, string>();
   return pages.map((page) => ({
     pageid: page.pageid,
     title: page.title,
-    imageUrl: page.thumbnail?.source ?? null,
+    imageUrl: resizedImageUrl(page) ?? smallerImages.get(page.pageid) ?? null,
   }));
 }
 
