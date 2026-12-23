@@ -33,7 +33,7 @@ const OLYMPICS_TITLE = / at the \d{4} (Summer|Winter) Olympics$/;
 const BLOCKED_TITLES = new Set(['Alligator bait', 'Naturism', 'Nazi punk', 'Nudity']);
 
 // Sexual anatomy, sexuality and pornography (the app is 13+). Matched against the title and
-// the short description only, never the extract. "sexual" alone is deliberately not a match,
+// the short description only; EXPLICIT_EXTRACT covers the extract. "sexual" alone is deliberately not a match,
 // so biology articles such as "Sexual dimorphism" stay, and "phallus" only matches as the
 // whole title because it is also a genus of fungi.
 const SENSITIVE = new RegExp(
@@ -50,6 +50,18 @@ const SENSITIVE = new RegExp(
   'i',
 );
 
+// Kept short and explicit: medical and biology extracts mention anatomy and sex in passing.
+const EXPLICIT_EXTRACT = new RegExp(
+  '\\b(' +
+    [
+      'erect (penis|phallus)', '(permanent|exaggerated) erection', 'ithyphallic', 'masturbat(es?|ed|ing|ion)',
+      'bestiality', 'orgasms?', 'fellatio', 'cunnilingus', 'pornographic', 'porn (stars?|actors?|actress(es)?|films?)',
+      'adult (film|movie|video) (stars?|actors?|actress(es)?|performers?|directors?)',
+    ].join('|') +
+    ')\\b',
+  'i',
+);
+
 // The checks that need nothing but the title.
 export function titleRejectReason(title: string): RejectReason | null {
   if (LIST_TITLE.test(title)) return 'list';
@@ -57,6 +69,10 @@ export function titleRejectReason(title: string): RejectReason | null {
   if (BLOCKED_TITLES.has(title)) return 'blocked';
   if (isSensitive(title, '')) return 'sensitive';
   return null;
+}
+
+export function hasExplicitExtract(extract: string): boolean {
+  return EXPLICIT_EXTRACT.test(extract);
 }
 
 export function isSensitive(title: string, description: string): boolean {
@@ -322,7 +338,7 @@ export async function collectFeedArticles({ searchQuery, count, deadline, findKn
 
 function rejectReason(summary: ArticleSummary): RejectReason | null {
   if (summary.type !== 'standard') return 'not-standard';
-  if (isSensitive(summary.title, summary.description)) return 'sensitive';
+  if (isSensitive(summary.title, summary.description) || hasExplicitExtract(summary.extract)) return 'sensitive';
   if (summary.extract.trim().split(/\s+/).length < MIN_EXTRACT_WORDS) return 'too-short';
   return null;
 }
