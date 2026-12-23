@@ -4,7 +4,7 @@ import { supabase } from '@/lib/supabase/client';
 
 // A guest's data lives under a real user_id (Postgres RLS and the profiles trigger treat
 // anonymous users like any other), so it isn't lost — only local to this device until they
-// later add an email (see requirements.md §6.7 for the eventual "upgrade" path).
+// link a Google account (linkGuestToGoogle below).
 export async function signInAsGuest(): Promise<void> {
   const { error } = await supabase.auth.signInAnonymously();
   if (error) throw error;
@@ -21,6 +21,27 @@ export async function signInWithGoogle(): Promise<void> {
   if (!idToken) throw new Error('Google sign-in did not return an ID token');
   const { error } = await supabase.auth.signInWithIdToken({ provider: 'google', token: idToken });
   if (error) throw error;
+}
+
+export type LinkGoogleResult = 'linked' | 'cancelled' | 'already-in-use';
+
+// Attaches a Google account to the current guest. The user_id stays the same, so likes,
+// streak, XP and badges carry over with nothing to migrate. If that Google account already
+// has its own RabbitHole user, nothing changes: the two are deliberately not merged.
+export async function linkGuestToGoogle(): Promise<LinkGoogleResult> {
+  await GoogleSignin.hasPlayServices();
+  const response = await GoogleSignin.signIn();
+  if (response.type === 'cancelled') return 'cancelled';
+  const idToken = response.data.idToken;
+  if (!idToken) throw new Error('Google sign-in did not return an ID token');
+
+  const { error } = await supabase.auth.linkIdentity({ provider: 'google', token: idToken });
+  if (!error) return 'linked';
+
+  // Still a guest: clear the Google session so the next try shows the account picker again.
+  await signOutOfGoogle();
+  if (error.code === 'identity_already_exists' || error.code === 'email_exists') return 'already-in-use';
+  throw error;
 }
 
 // supabase.auth.signOut() only ends the Supabase session — the native Google SDK keeps its

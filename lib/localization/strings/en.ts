@@ -150,6 +150,17 @@ export const en = {
       confirmCta: 'Log out',
       cancelCta: 'Cancel',
     },
+    linkGoogle: {
+      title: 'Keep your progress',
+      body: 'Your likes, streak, XP and badges are only on this device. Link a Google account to keep them.',
+      cta: 'Save with Google',
+      successTitle: 'Progress saved',
+      successBody: 'Sign in with this Google account to pick up where you left off on any device.',
+      inUseTitle: 'Account already in use',
+      inUseBody: 'This Google account already has its own rabbit hole profile. Choose a different one. Your guest progress is unchanged.',
+      errorTitle: "Couldn't link your account",
+      errorBody: 'Your guest progress is unchanged. Please try again.',
+    },
     avatar: {
       title: 'Profile photo',
       takePhoto: 'Take photo',
