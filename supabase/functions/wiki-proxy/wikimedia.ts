@@ -74,9 +74,17 @@ function retryAfterMs(header: string | null): number {
   return Number.isNaN(date) ? DEFAULT_RETRY_SECONDS * 1000 : Math.max(0, date - Date.now());
 }
 
-// Resolves to null on a permanent failure, or when `deadline` (epoch ms) leaves no time to
-// wait and try again — callers return what they already have.
-async function fetchJson(url: URL | string, deadline: number) {
+interface RequestBudget {
+  /** Epoch ms. */
+  deadline: number;
+  /** How often Wikimedia told us to slow down (429, 503 or "too busy"). */
+  throttled: number;
+}
+
+// Resolves to null on a permanent failure, or when the deadline leaves no time to wait and
+// try again — callers return what they already have.
+async function fetchJson(url: URL | string, budget: RequestBudget) {
+  const { deadline } = budget;
   while (true) {
     const wait = pausedUntil - Date.now();
     if (Date.now() + Math.max(0, wait) >= deadline) return null;
@@ -92,6 +100,7 @@ async function fetchJson(url: URL | string, deadline: number) {
       });
       if (res.status === 429 || res.status === 503) {
         await res.body?.cancel();
+        budget.throttled++;
         const pause = retryAfterMs(res.headers.get('retry-after'));
         pausedUntil = Math.max(pausedUntil, Date.now() + pause);
         console.warn(`[wiki-proxy] HTTP ${res.status}, backing off ${pause}ms: ${url}`);
@@ -107,6 +116,7 @@ async function fetchJson(url: URL | string, deadline: number) {
       if (data?.error) {
         console.warn(`[wiki-proxy] API error ${data.error.code}: ${url}`);
         if (data.error.code !== 'cirrussearch-too-busy-error') return null;
+        budget.throttled++;
         await sleep(Math.max(0, Math.min(1000, deadline - Date.now())));
         continue;
       }
@@ -128,7 +138,7 @@ export interface Candidate {
 // One random page of search results, each with its card image. `pageimages` returns only
 // freely licensed images by default; don't add pilicense=any. The returned URL is stored
 // as is: Wikimedia serves fixed thumbnail widths and rejects a hand-built 800px one.
-export async function searchCandidates(searchQuery: string, deadline: number): Promise<Candidate[] | null> {
+async function searchCandidates(searchQuery: string, budget: RequestBudget): Promise<Candidate[] | null> {
   const url = new URL(ACTION_API);
   url.search = new URLSearchParams({
     action: 'query',
@@ -145,7 +155,7 @@ export async function searchCandidates(searchQuery: string, deadline: number): P
     pilimit: String(SEARCH_PAGE_SIZE),
   }).toString();
 
-  const data = await fetchJson(url, deadline);
+  const data = await fetchJson(url, budget);
   if (!data) return null;
   const pages: Array<{ pageid: number; title: string; thumbnail?: { source: string } }> = data.query?.pages ?? [];
   return pages.map((page) => ({
@@ -163,13 +173,13 @@ interface ArticleSummary {
   sourceUrl: string;
 }
 
-async function fetchArticleSummary(title: string, deadline: number): Promise<ArticleSummary | null> {
+async function fetchArticleSummary(title: string, budget: RequestBudget): Promise<ArticleSummary | null> {
   const normalizedTitle = title.replaceAll(' ', '_');
   // Anonymous access to this endpoint — design.md's "personal API token for higher limits"
   // applies to api.wikimedia.org's separate gateway, which doesn't expose an equivalent
   // summary resource (see the comment on REST_SUMMARY_API above). Revisit if request
   // volume ever actually needs the higher authenticated-tier limits.
-  const data = await fetchJson(`${REST_SUMMARY_API}/${encodeURIComponent(normalizedTitle)}`, deadline);
+  const data = await fetchJson(`${REST_SUMMARY_API}/${encodeURIComponent(normalizedTitle)}`, budget);
   if (!data) return null;
   return {
     type: data.type ?? '',
@@ -213,9 +223,10 @@ export async function collectFeedArticles({ searchQuery, count, deadline, findKn
   const articles: FeedArticle[] = [];
   const rejected: Array<{ title: string; reason: RejectReason }> = [];
   const seen = new Set<number>();
+  const budget: RequestBudget = { deadline, throttled: 0 };
 
   for (let search = 0; search < MAX_SEARCHES && articles.length < count && Date.now() < deadline; search++) {
-    const results = await searchCandidates(searchQuery, deadline);
+    const results = await searchCandidates(searchQuery, budget);
     if (!results) break;
 
     const eligible: Array<Candidate & { imageUrl: string }> = [];
@@ -238,7 +249,7 @@ export async function collectFeedArticles({ searchQuery, count, deadline, findKn
         const candidate = queue.shift();
         if (!candidate) return;
         inFlight++;
-        const summary = await fetchArticleSummary(candidate.title, deadline);
+        const summary = await fetchArticleSummary(candidate.title, budget);
         inFlight--;
 
         const reason = summary ? rejectReason(summary) : 'fetch-failed';
@@ -258,7 +269,7 @@ export async function collectFeedArticles({ searchQuery, count, deadline, findKn
     await Promise.all(Array.from({ length: MAX_CONCURRENT_SUMMARIES }, worker));
   }
 
-  return { articles, rejected };
+  return { articles, rejected, throttled: budget.throttled };
 }
 
 function rejectReason(summary: ArticleSummary): RejectReason | null {

@@ -34,7 +34,7 @@ Deno.serve(async (req: Request) => {
     const existingByPageId = new Map<number, ArticleRow>();
     const rowsToUpsert: ArticleRow[] = [];
 
-    const { articles, rejected } = await collectFeedArticles({
+    const { articles, rejected, throttled } = await collectFeedArticles({
       searchQuery: category.search_query,
       count,
       deadline,
@@ -87,8 +87,8 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    console.log(`[wiki-proxy] ${categoryId}: ${rowsToUpsert.length} added, ${rejected.length} rejected`);
-    return Response.json({ articlesAdded: rowsToUpsert.length });
+    console.log(`[wiki-proxy] ${categoryId}: ${rowsToUpsert.length} added, ${rejected.length} rejected, ${throttled} throttled`);
+    return Response.json({ articlesAdded: rowsToUpsert.length, throttled });
   } catch (err) {
     return Response.json({ error: err instanceof Error ? err.message : String(err) }, { status: 500 });
   }
