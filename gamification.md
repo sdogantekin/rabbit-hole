@@ -134,7 +134,7 @@ Rules the code enforces:
   100-XP boundaries at once) reports only the final level, not every one skipped — celebrating
   "you're now level 6" is the meaningful moment, not a level-5-then-6 double-fire. Same
   global-store-plus-one-sheet pattern as badges (`lib/store/level-up-store.ts`,
-  `<LevelUpSheet/>` in `app/_layout.tsx`), so it can fire from Feed, Quiz, or shared-quiz-play
+  `<CelebrationSheet/>` in `app/_layout.tsx`), so it can fire from Feed, Quiz, or shared-quiz-play
   without any of them knowing about the others. No names, nothing unlocks — cosmetic only.
 
 ### Open decisions
@@ -236,7 +236,7 @@ Rules:
   actually just inserted (`insert ... on conflict do nothing returning ...` — a badge already
   earned before this call never comes back), which `score-swipe`/`complete-quiz`/
   `complete-shared-quiz` forward to the client as `newlyEarnedBadges`. A small global
-  zustand store (`lib/store/badge-celebration-store.ts`) + one `<BadgeEarnedSheet/>` mounted
+  zustand store (`lib/store/badge-celebration-store.ts`) + one `<CelebrationSheet/>` mounted
   in `app/_layout.tsx` means Feed, Quiz, and shared-quiz-play don't each need their own copy
   of this UI — whichever mutation succeeds just calls `announce(newlyEarnedBadges)`.
 - **D16 — Fill the gaps in the set. Done.** Host, Challenger, Perfect Run — see the table

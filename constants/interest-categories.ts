@@ -14,15 +14,17 @@ export const MIN_INTEREST_SELECTION = 3;
 
 // Shared between the client (lib/supabase/queries/user-interests.ts) and score-swipe —
 // design.md §4's "floor" (a category never fully disappears) and "cap" on interest weight.
-// A fresh category starts at BASELINE_WEIGHT; apply_interest_weight_delta nudges it up/down
-// per swipe within [WEIGHT_FLOOR, WEIGHT_CAP].
+// A category the user picked starts at BASELINE_WEIGHT; one they only swiped on starts at
+// WEIGHT_FLOOR. apply_interest_weight_delta nudges either up/down per swipe within
+// [WEIGHT_FLOOR, WEIGHT_CAP].
 export const WEIGHT_FLOOR = 0.1;
 export const WEIGHT_CAP = 5.0;
 export const BASELINE_WEIGHT = 1.0;
 
 // Curated, not auto-generated from raw Wikipedia categories (see CLAUDE.md).
 // Keep this in sync with supabase/migrations/20260904232051_init_onboarding_schema.sql and
-// supabase/migrations/20260918120000_add_interest_categories.sql.
+// supabase/migrations/20260918120000_add_interest_categories.sql, plus the seed fix in
+// supabase/migrations/20261223090000_fix_nature_category_seed.sql.
 // Hues are recomputed evenly across the full list any time a category is added or removed
 // (currently 360/18 = 20° apart) — not appended ad hoc — to keep the accent/tint spread even.
 export const INTEREST_CATEGORIES: InterestCategory[] = [
@@ -71,7 +73,7 @@ export const INTEREST_CATEGORIES: InterestCategory[] = [
     slug: 'nature',
     label: 'Nature & Wildlife',
     icon: 'leaf-outline',
-    wikipediaCategorySeed: 'Category:Nature',
+    wikipediaCategorySeed: 'Category:Wildlife',
     hue: 100,
   },
   {

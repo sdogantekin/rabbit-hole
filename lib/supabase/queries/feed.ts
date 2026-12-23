@@ -66,6 +66,8 @@ export function useFetchNextBatchMutation() {
 // Streak/XP just changed server-side (score-swipe now calls record_daily_activity on every
 // swipe, then evaluate_and_award_badges — D14, gamification.md §5) — invalidate so the
 // header's streak/XP badge and the profile's badge shelf pick it up without a manual refresh.
+// Tab screens stay mounted, so the Quiz unlock count and the profile's weight bars also need
+// an explicit invalidation; only a like writes to saved_articles.
 export function useSubmitSwipeMutation(userId: string | undefined) {
   const queryClient = useQueryClient();
   const announceBadges = useBadgeCelebrationStore((s) => s.announce);
@@ -76,6 +78,10 @@ export function useSubmitSwipeMutation(userId: string | undefined) {
       trackEvent('swipe', { direction: variables.direction, category_id: variables.categoryId });
       queryClient.invalidateQueries({ queryKey: ['profile', userId] });
       queryClient.invalidateQueries({ queryKey: ['earned-badges', userId] });
+      queryClient.invalidateQueries({ queryKey: ['user-interest-weights', userId] });
+      if (variables.direction === 'like') {
+        queryClient.invalidateQueries({ queryKey: ['saved-articles', userId] });
+      }
       announceBadges(newlyEarnedBadges);
       announceLevelUp(newLevel);
     },

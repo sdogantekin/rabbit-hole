@@ -1,4 +1,4 @@
-import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,6 +10,7 @@ import { Ionicons } from '@/constants/icons';
 import { colors, fonts } from '@/constants/theme';
 import { t } from '@/lib/localization';
 import { useAuthStore } from '@/lib/store/auth-store';
+import { useOnboardingStore } from '@/lib/store/onboarding-store';
 import { useQuizStore } from '@/lib/store/quiz-store';
 import { useCompleteSharedQuizMutation, useSharedQuizQuery } from '@/lib/supabase/queries/shared-quiz';
 
@@ -18,6 +19,8 @@ export default function SharedQuiz() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const session = useAuthStore((s) => s.session);
+  const isInitializing = useAuthStore((s) => s.isInitializing);
+  const setPendingSharedQuizId = useOnboardingStore((s) => s.setPendingSharedQuizId);
   const userId = session?.user.id;
 
   const { data, isLoading, isError } = useSharedQuizQuery(id);
@@ -46,8 +49,22 @@ export default function SharedQuiz() {
     if (sharedQuizId !== id) reset();
   }, [id, sharedQuizId, reset]);
 
+  // No session yet: remember this quiz so onboarding ends here instead of on the feed. When
+  // the link was opened on top of an onboarding already in progress, go back to that one
+  // rather than stacking a second copy underneath the quiz.
+  useEffect(() => {
+    if (isInitializing) return;
+    if (session) {
+      setPendingSharedQuizId(null);
+      return;
+    }
+    setPendingSharedQuizId(id);
+    if (router.canGoBack()) router.back();
+    else router.replace('/(onboarding)/intro');
+  }, [isInitializing, session, id, router, setPendingSharedQuizId]);
+
   if (!session) {
-    return <Redirect href="/(onboarding)/intro" />;
+    return <View style={{ flex: 1, backgroundColor: colors.appBackground }} />;
   }
 
   const goBack = () => {

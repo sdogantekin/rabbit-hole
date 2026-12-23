@@ -5,7 +5,7 @@ import { InterestSelectionForm } from '@/components/interests/InterestSelectionF
 import { colors, fonts } from '@/constants/theme';
 import { t } from '@/lib/localization';
 import { useAuthStore } from '@/lib/store/auth-store';
-import { useOnboardingStore } from '@/lib/store/onboarding-store';
+import { getPostOnboardingHref, useOnboardingStore } from '@/lib/store/onboarding-store';
 import { useSaveInterestsMutation } from '@/lib/supabase/queries/user-interests';
 
 export default function Interests() {
@@ -13,6 +13,7 @@ export default function Interests() {
   const session = useAuthStore((state) => state.session);
   const selectedCategorySlugs = useOnboardingStore((state) => state.selectedCategorySlugs);
   const setSelectedCategorySlugs = useOnboardingStore((state) => state.setSelectedCategorySlugs);
+  const pendingSharedQuizId = useOnboardingStore((state) => state.pendingSharedQuizId);
   const saveInterests = useSaveInterestsMutation(session?.user.id);
 
   const handleSubmit = async (slugs: string[]) => {
@@ -24,7 +25,7 @@ export default function Interests() {
     }
     // Returning user resuming onboarding after already signing in.
     await saveInterests.mutateAsync(slugs);
-    router.replace('/(tabs)/feed');
+    router.replace(getPostOnboardingHref(pendingSharedQuizId));
   };
 
   return (

@@ -6,7 +6,7 @@ import { Ionicons } from '@/constants/icons';
 import { colors, fonts } from '@/constants/theme';
 import { trackEvent } from '@/lib/analytics';
 import { t } from '@/lib/localization';
-import { useOnboardingStore } from '@/lib/store/onboarding-store';
+import { getPostOnboardingHref, useOnboardingStore } from '@/lib/store/onboarding-store';
 import { supabase } from '@/lib/supabase/client';
 import { signInAsGuest, signInWithGoogle } from '@/lib/supabase/queries/auth';
 import { saveUserInterests } from '@/lib/supabase/queries/user-interests';
@@ -14,6 +14,7 @@ import { saveUserInterests } from '@/lib/supabase/queries/user-interests';
 export default function Auth() {
   const router = useRouter();
   const selectedCategorySlugs = useOnboardingStore((state) => state.selectedCategorySlugs);
+  const pendingSharedQuizId = useOnboardingStore((state) => state.pendingSharedQuizId);
   const resetOnboarding = useOnboardingStore((state) => state.reset);
   const [isGuestSubmitting, setIsGuestSubmitting] = useState(false);
   const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false);
@@ -28,7 +29,7 @@ export default function Auth() {
       await saveUserInterests(userId, selectedCategorySlugs);
     }
     resetOnboarding();
-    router.replace('/(tabs)/feed');
+    router.replace(getPostOnboardingHref(pendingSharedQuizId));
   };
 
   const handleGuest = async () => {
