@@ -1,4 +1,5 @@
 import { createUserScopedClient } from '../_shared/supabase-client.ts';
+import { createRefiller } from './refill.ts';
 import {
   pickExplorationCategories,
   shuffle,
@@ -51,6 +52,8 @@ Deno.serve(async (req: Request) => {
 
     const tally = tallyByCategory([...personalizedPicks, ...explorationPicks]);
 
+    const refill = createRefiller((body) => supabase.functions.invoke('wiki-proxy', { body }));
+
     const resultsByCategory = await Promise.all(
       [...tally.entries()].map(async ([categoryId, neededCount]) => {
         let { data: rows } = await supabase.rpc('get_unseen_articles_for_category', {
@@ -63,9 +66,7 @@ Deno.serve(async (req: Request) => {
 
         if (rows.length < neededCount) {
           const shortfall = neededCount - rows.length;
-          await supabase.functions.invoke('wiki-proxy', {
-            body: { categoryId, count: shortfall + BACKFILL_BUFFER },
-          });
+          await refill(categoryId, shortfall + BACKFILL_BUFFER);
           const { data: refilledRows } = await supabase.rpc('get_unseen_articles_for_category', {
             p_user_id: user.id,
             p_category_id: categoryId,

@@ -42,6 +42,7 @@ export interface Database {
           label: string;
           icon: string;
           wikipedia_category_seed: string;
+          search_query: string;
         };
         Insert: Database['public']['Tables']['interest_categories']['Row'];
         Update: Partial<Database['public']['Tables']['interest_categories']['Row']>;
@@ -75,6 +76,7 @@ export interface Database {
           categories: string[];
           cached_at: string;
           ttl_expires_at: string;
+          in_feed: boolean;
         };
         Insert: Partial<Database['public']['Tables']['articles_cache']['Row']> & {
           wikipedia_pageid: number;

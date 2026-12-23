@@ -5,7 +5,8 @@ export interface InterestCategory {
   label: string;
   /** Ionicons name, bundled with Expo. */
   icon: string;
-  wikipediaCategorySeed: string;
+  /** CirrusSearch query wiki-proxy draws this topic's feed candidates from. */
+  searchQuery: string;
   /** Hue (degrees) for the accent/tint pair in constants/theme.ts — evenly spaced. */
   hue: number;
 }
@@ -23,8 +24,8 @@ export const BASELINE_WEIGHT = 1.0;
 
 // Curated, not auto-generated from raw Wikipedia categories (see CLAUDE.md).
 // Keep this in sync with supabase/migrations/20260904232051_init_onboarding_schema.sql and
-// supabase/migrations/20260918120000_add_interest_categories.sql, plus the seed fix in
-// supabase/migrations/20261223090000_fix_nature_category_seed.sql.
+// supabase/migrations/20260918120000_add_interest_categories.sql, and searchQuery in sync
+// with supabase/migrations/20261223100000_feed_search_query_and_in_feed.sql.
 // Hues are recomputed evenly across the full list any time a category is added or removed
 // (currently 360/18 = 20° apart) — not appended ad hoc — to keep the accent/tint spread even.
 export const INTEREST_CATEGORIES: InterestCategory[] = [
@@ -33,7 +34,8 @@ export const INTEREST_CATEGORIES: InterestCategory[] = [
     slug: 'science',
     label: 'Science',
     icon: 'flask-outline',
-    wikipediaCategorySeed: 'Category:Science',
+    searchQuery:
+      'articletopic:physics|chemistry|mathematics -articletopic:biology hastemplate:"Good article|Featured article"',
     hue: 0,
   },
   {
@@ -41,7 +43,8 @@ export const INTEREST_CATEGORIES: InterestCategory[] = [
     slug: 'history',
     label: 'History',
     icon: 'time-outline',
-    wikipediaCategorySeed: 'Category:History',
+    searchQuery:
+      'articletopic:history -articletopic:biography -articletopic:philosophy-and-religion|literature hastemplate:"Good article"',
     hue: 20,
   },
   {
@@ -49,7 +52,8 @@ export const INTEREST_CATEGORIES: InterestCategory[] = [
     slug: 'arts-literature',
     label: 'Arts & Literature',
     icon: 'color-palette-outline',
-    wikipediaCategorySeed: 'Category:The arts',
+    searchQuery:
+      'articletopic:visual-arts|literature -articletopic:architecture hastemplate:"Good article|Featured article"',
     hue: 40,
   },
   {
@@ -57,7 +61,8 @@ export const INTEREST_CATEGORIES: InterestCategory[] = [
     slug: 'technology',
     label: 'Technology',
     icon: 'hardware-chip-outline',
-    wikipediaCategorySeed: 'Category:Technology',
+    searchQuery:
+      'articletopic:computing|technology -articletopic:transportation -articletopic:military-and-warfare hastemplate:"Good article|Featured article"',
     hue: 60,
   },
   {
@@ -65,7 +70,8 @@ export const INTEREST_CATEGORIES: InterestCategory[] = [
     slug: 'space',
     label: 'Space & Astronomy',
     icon: 'planet-outline',
-    wikipediaCategorySeed: 'Category:Astronomy',
+    searchQuery:
+      'articletopic:space hastemplate:"Good article"',
     hue: 80,
   },
   {
@@ -73,7 +79,8 @@ export const INTEREST_CATEGORIES: InterestCategory[] = [
     slug: 'nature',
     label: 'Nature & Wildlife',
     icon: 'leaf-outline',
-    wikipediaCategorySeed: 'Category:Wildlife',
+    searchQuery:
+      'articletopic:biology hastemplate:"Good article"',
     hue: 100,
   },
   {
@@ -81,7 +88,8 @@ export const INTEREST_CATEGORIES: InterestCategory[] = [
     slug: 'geography',
     label: 'Geography & Places',
     icon: 'earth-outline',
-    wikipediaCategorySeed: 'Category:Geography',
+    searchQuery:
+      'articletopic:geographical -articletopic:architecture hastemplate:"Good article"',
     hue: 120,
   },
   {
@@ -89,7 +97,8 @@ export const INTEREST_CATEGORIES: InterestCategory[] = [
     slug: 'philosophy',
     label: 'Philosophy',
     icon: 'bulb-outline',
-    wikipediaCategorySeed: 'Category:Philosophy',
+    searchQuery:
+      'incategory:"Concepts in ethics|Concepts in metaphysics|Concepts in epistemology|Thought experiments|Paradoxes|Philosophical theories|Ancient Greek philosophers|Stoicism|Existentialism|Existentialists|Enlightenment philosophers|Philosophical concepts|Ancient Greek ethicists|Epicurean philosophers|Philosophers of mind"',
     hue: 140,
   },
   {
@@ -97,7 +106,8 @@ export const INTEREST_CATEGORIES: InterestCategory[] = [
     slug: 'anthropology',
     label: 'Anthropology',
     icon: 'people-outline',
-    wikipediaCategorySeed: 'Category:Anthropology',
+    searchQuery:
+      'incategory:"Cultural anthropology|Rites of passage|Human evolution|Archaeological cultures|Death customs|Traditions"',
     hue: 160,
   },
   {
@@ -105,7 +115,8 @@ export const INTEREST_CATEGORIES: InterestCategory[] = [
     slug: 'mythology',
     label: 'Mythology & Folklore',
     icon: 'flame-outline',
-    wikipediaCategorySeed: 'Category:Mythology',
+    searchQuery:
+      'incategory:"Greek mythology|Norse gods|Greek legendary creatures|Dragons|Egyptian gods|Greek goddesses|Legendary creatures|Mythological hybrids"',
     hue: 180,
   },
   {
@@ -113,7 +124,8 @@ export const INTEREST_CATEGORIES: InterestCategory[] = [
     slug: 'urban-legends',
     label: 'Urban Legends',
     icon: 'moon-outline',
-    wikipediaCategorySeed: 'Category:Urban legends',
+    searchQuery:
+      'incategory:"Urban legends|American urban legends|Cryptids|Creepypastas|Japanese urban legends|Legendary treasures|Ghosts|Hoaxes in the United States|Sea monsters|Hominid cryptids"',
     hue: 200,
   },
   {
@@ -121,7 +133,8 @@ export const INTEREST_CATEGORIES: InterestCategory[] = [
     slug: 'music',
     label: 'Music',
     icon: 'musical-notes-outline',
-    wikipediaCategorySeed: 'Category:Music',
+    searchQuery:
+      'articletopic:music hastemplate:"Good article"',
     hue: 220,
   },
   {
@@ -129,7 +142,8 @@ export const INTEREST_CATEGORIES: InterestCategory[] = [
     slug: 'sports',
     label: 'Sports',
     icon: 'football-outline',
-    wikipediaCategorySeed: 'Category:Sports',
+    searchQuery:
+      'articletopic:sports hastemplate:"Good article"',
     hue: 240,
   },
   {
@@ -137,7 +151,8 @@ export const INTEREST_CATEGORIES: InterestCategory[] = [
     slug: 'film-television',
     label: 'Film & Television',
     icon: 'film-outline',
-    wikipediaCategorySeed: 'Category:Film',
+    searchQuery:
+      'incategory:"Best Picture Academy Award winners|Film genres|Films in the public domain|Filmmaking|Cinematic techniques|Special effects|Film and video terminology|History of film|Animation techniques|Articles containing video clips" articletopic:films',
     hue: 260,
   },
   {
@@ -145,7 +160,8 @@ export const INTEREST_CATEGORIES: InterestCategory[] = [
     slug: 'science-fiction',
     label: 'Science Fiction',
     icon: 'rocket-outline',
-    wikipediaCategorySeed: 'Category:Science fiction',
+    searchQuery:
+      'incategory:"Science fiction themes|Fiction about time travel|Cyberpunk|Fictional technology|Space opera|Hugo Award for Best Novel-winning works|Science fiction genres"',
     hue: 280,
   },
   {
@@ -153,7 +169,8 @@ export const INTEREST_CATEGORIES: InterestCategory[] = [
     slug: 'pop-culture',
     label: 'Pop Culture',
     icon: 'sparkles-outline',
-    wikipediaCategorySeed: 'Category:Popular culture',
+    searchQuery:
+      'incategory:"Internet memes|Fads and trends|1980s fads and trends|1990s fads and trends|2010s fads and trends|1980s toys|1990s toys|Fashion accessories|Subcultures|Board games|Cosplay|Musical subcultures|Construction toys|Fan conventions|Home video game consoles"',
     hue: 300,
   },
   {
@@ -161,7 +178,8 @@ export const INTEREST_CATEGORIES: InterestCategory[] = [
     slug: 'food-drink',
     label: 'Food & Drink',
     icon: 'restaurant-outline',
-    wikipediaCategorySeed: 'Category:Food and drink',
+    searchQuery:
+      'articletopic:food-and-drink hastemplate:"Good article"',
     hue: 320,
   },
   {
@@ -169,7 +187,8 @@ export const INTEREST_CATEGORIES: InterestCategory[] = [
     slug: 'health-medicine',
     label: 'Health & Medicine',
     icon: 'medkit-outline',
-    wikipediaCategorySeed: 'Category:Medicine',
+    searchQuery:
+      'articletopic:medicine-and-health hastemplate:"Good article"',
     hue: 340,
   },
 ];
