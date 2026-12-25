@@ -1,3 +1,4 @@
+import { usePathname } from 'expo-router';
 import { Image, Modal, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -18,6 +19,8 @@ import { useLevelUpStore } from '@/lib/store/level-up-store';
 // and two separate Modals opened on top of each other.
 export function CelebrationSheet() {
   const insets = useSafeAreaInsets();
+  // Digging counts as a like, which can earn a badge. The sheet waits until the user is back up.
+  const isDigging = usePathname().startsWith('/dig/');
   const pendingBadgeIds = useBadgeCelebrationStore((s) => s.pendingBadgeIds);
   const dismissBadges = useBadgeCelebrationStore((s) => s.dismiss);
   const newLevel = useLevelUpStore((s) => s.newLevel);
@@ -33,7 +36,7 @@ export function CelebrationSheet() {
   };
 
   return (
-    <Modal visible={badges.length > 0 || newLevel != null} transparent animationType="slide" onRequestClose={dismiss}>
+    <Modal visible={!isDigging && (badges.length > 0 || newLevel != null)} transparent animationType="slide" onRequestClose={dismiss}>
       <Pressable style={styles.backdrop} onPress={dismiss}>
         {/* On 3-button Android navigation the system bar isn't part of the OS-reserved
             layout space RN sees by default, so without this the "Nice" button rendered

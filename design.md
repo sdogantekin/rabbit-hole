@@ -19,6 +19,7 @@ The client never talks to Wikimedia or Claude directly. Everything content- or A
 - **interest_categories** — id, slug, label, icon, search_query (curated, not auto-generated), wikipedia_category_seed (no longer used, kept for rollback)
 - **user_interests** — user_id, category_id, weight (float, this is the core personalization signal)
 - **articles_cache** — wikipedia_pageid, title, extract, thumbnail_url, source_url, categories (array), lang, cached_at, ttl_expires_at, in_feed (passed the feed filters in §3)
+- **dig_doors** — article_pageid, lang, position (1-3), door_pageid, hook. Three doors per article for Dig (§7); public read, written only by migrations
 - **swipes** — id, user_id, article_pageid, direction (like/skip), category_id, created_at
 - **saved_articles** — user_id, article_pageid, saved_at (derived from likes, kept separate for a clean "saved" view)
 - **quiz_sessions** — id, user_id, created_at, score, total_questions
@@ -91,6 +92,7 @@ This is a structured, short-form generation task (extracts in, JSON quiz questio
 
 1. **Onboarding:** short value-prop intro, then interest category selection (grid of cards with icon + label), minimum selection enforced before continuing.
 2. **Feed (home tab):** full-screen swipe deck. Card shows image, title, extract, category tag, attribution footer. Tap expands to a scrollable reader view with the fuller extract and a link to the full Wikipedia article. Button-based like/skip controls sit below the deck as an accessibility alternative to the gesture.
+   - **Dig (development and preview builds only, `constants/dig.ts`):** a card with doors in `dig_doors` gets a Dig button, and pulling the card down does the same. It counts as a like. The reader picks one of three doors per level, at most three levels down, then sees the trail and returns to the next card. Doors are generated and read by hand outside the app; the app only reads them.
 3. **Quiz tab:** shows quiz availability status ("Quiz ready: 12 articles to draw from"), a start button, then a one-question-at-a-time multiple-choice flow with immediate right/wrong feedback, ending in a score summary and XP awarded. Below it, "Your quizzes" lists the user's completed quizzes (latest five, then "See all") with date, score and how many friends played a shared one; tapping one opens a review screen with every question, the user's answer, the correct answer, a link to the article, sharing, and friends' scores. "Played" lists other people's shared quizzes the user has played.
 4. **Profile tab:** streak, discovery score, level, badge case, interest weight breakdown (a simple bar chart per category), saved articles list, settings (edit interests, premium status, privacy/consent controls).
 5. **Share flow:** triggered from a card's share button or from the reader view; renders the card as a shareable image via `react-native-view-shot`, opens the native share sheet.

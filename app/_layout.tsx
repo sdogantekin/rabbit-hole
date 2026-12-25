@@ -95,6 +95,8 @@ export default function RootLayout() {
             <Stack.Screen name="index" />
             <Stack.Screen name="(onboarding)" />
             <Stack.Screen name="(tabs)" />
+            {/* Transparent, so the feed stays visible while the hole opens over it. */}
+            <Stack.Screen name="dig/[id]" options={{ presentation: 'transparentModal' }} />
           </Stack>
           <CelebrationSheet />
           <AnalyticsConsentSync />

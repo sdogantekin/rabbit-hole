@@ -88,6 +88,26 @@ export interface Database {
         Update: Partial<Database['public']['Tables']['articles_cache']['Row']>;
         Relationships: [];
       };
+      dig_doors: {
+        Row: {
+          article_pageid: number;
+          lang: string;
+          position: number;
+          door_pageid: number;
+          hook: string;
+        };
+        Insert: Omit<Database['public']['Tables']['dig_doors']['Row'], 'lang'> & { lang?: string };
+        Update: Partial<Database['public']['Tables']['dig_doors']['Row']>;
+        Relationships: [
+          {
+            foreignKeyName: 'dig_doors_door_fkey';
+            columns: ['lang', 'door_pageid'];
+            isOneToOne: false;
+            referencedRelation: 'articles_cache';
+            referencedColumns: ['lang', 'wikipedia_pageid'];
+          },
+        ];
+      };
       swipes: {
         Row: {
           id: string;

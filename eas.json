@@ -10,6 +10,9 @@
     },
     "preview": {
       "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_DIG_ENABLED": "1"
+      },
       "android": {
         "buildType": "apk"
       }

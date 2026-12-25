@@ -16,6 +16,7 @@ import {
   useSubmitSwipeMutation,
   type FeedCard,
 } from '@/lib/supabase/queries/feed';
+import { useDigQuery } from '@/lib/supabase/queries/dig';
 
 export default function Feed() {
   const router = useRouter();
@@ -30,6 +31,7 @@ export default function Feed() {
   const fetchNextBatch = useFetchNextBatchMutation();
   const submitSwipe = useSubmitSwipeMutation(session?.user.id);
   const primeArticleCache = usePrimeArticleCache();
+  const { data: dig, isLoading: isDigLoading } = useDigQuery();
 
   const [caughtUp, setCaughtUp] = useState(false);
   const [initialLoadFailed, setInitialLoadFailed] = useState(false);
@@ -53,7 +55,10 @@ export default function Feed() {
         onSuccess: (cards) => {
           cards.forEach(primeArticleCache);
           if (isInitial) {
-            setDeck(cards);
+            const startCards = dig?.startCards ?? [];
+            startCards.forEach(primeArticleCache);
+            const startIds = new Set(startCards.map((card) => card.pageId));
+            setDeck([...startCards, ...cards.filter((card) => !startIds.has(card.pageId))]);
             setCaughtUp(cards.length === 0);
           } else {
             // get_unseen_articles_for_category only excludes swiped articles, not ones
@@ -76,15 +81,16 @@ export default function Feed() {
         },
       });
     },
-    [fetchNextBatch, primeArticleCache, setDeck, appendCards],
+    [fetchNextBatch, primeArticleCache, setDeck, appendCards, dig],
   );
 
   useEffect(() => {
+    if (isDigLoading) return;
     if (lastLoadedEpoch.current !== epoch && deck.length === 0) {
       lastLoadedEpoch.current = epoch;
       loadBatch(INITIAL_BATCH_SIZE, true);
     }
-  }, [epoch, deck.length, loadBatch]);
+  }, [epoch, deck.length, loadBatch, isDigLoading]);
 
   // Prefetch-when-low: keeps swiping from ever waiting on a network call. Stops retrying on
   // refillFailed instead of hammering the same failing request forever — the empty-deck view
@@ -92,6 +98,8 @@ export default function Feed() {
   useEffect(() => {
     if (
       lastLoadedEpoch.current !== null &&
+      // An empty deck belongs to the initial load above. Asking for both at once would drop its result.
+      deck.length > 0 &&
       !caughtUp &&
       !refillFailed &&
       !fetchNextBatch.isPending &&
@@ -99,7 +107,7 @@ export default function Feed() {
     ) {
       loadBatch(REFILL_BATCH_SIZE);
     }
-  }, [remainingCards.length, caughtUp, refillFailed, fetchNextBatch.isPending, loadBatch]);
+  }, [deck.length, remainingCards.length, caughtUp, refillFailed, fetchNextBatch.isPending, loadBatch]);
 
   // Downloads the images of the cards behind the top one, so they are ready when their turn
   // comes. Each URL is requested once; if that fails, the card loads its image itself.
@@ -120,6 +128,15 @@ export default function Feed() {
     advance();
   };
 
+  const canDig = (card: FeedCard) => dig?.doorsByArticle.has(card.pageId) ?? false;
+
+  // Digging counts as a like. The dig screen moves the deck on once it covers the feed.
+  const handleDig = (card: FeedCard) => {
+    submitSwipe.mutate({ pageId: card.pageId, lang: card.lang, direction: 'like', categoryId: card.categoryId });
+    setHasInteracted(true);
+    router.push(`/dig/${card.pageId}`);
+  };
+
   const handleTapCard = (card: FeedCard) => {
     router.push(`/card/${card.pageId}`);
   };
@@ -132,7 +149,7 @@ export default function Feed() {
     deckRef.current?.swipeTop(direction);
   };
 
-  if (deck.length === 0 && fetchNextBatch.isPending) {
+  if (deck.length === 0 && (fetchNextBatch.isPending || isDigLoading)) {
     return (
       <View style={styles.centeredScreen}>
         <Text style={styles.mutedText}>{t('feed.loading')}</Text>
@@ -188,11 +205,14 @@ export default function Feed() {
           onTapCard={handleTapCard}
           showHint={currentIndex === 0 && !hasInteracted}
           onInteract={() => setHasInteracted(true)}
+          canDig={canDig}
+          onDig={handleDig}
         />
       </View>
       <SwipeControls
         onSkip={() => handleButtonSwipe('skip')}
         onLike={() => handleButtonSwipe('like')}
+        onDig={canDig(remainingCards[0]) ? () => deckRef.current?.digTop() : undefined}
         disabled={isButtonSwipePending}
       />
     </View>
