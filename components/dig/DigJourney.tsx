@@ -29,6 +29,7 @@ export function DigJourney({ start, doorsByArticle }: DigJourneyProps) {
   const [view, setView] = useState<'opening' | 'level' | 'trail'>('opening');
   const [nextStop, setNextStop] = useState<DigStop | null>(null);
   const [isFalling, setIsFalling] = useState(true);
+  const [startAtDoors, setStartAtDoors] = useState(false);
 
   const depth = path.length - 1;
   const found = depth < DIG_MAX_DEPTH ? (doorsByArticle.get(path[depth].article.pageId) ?? []) : [];
@@ -42,6 +43,7 @@ export function DigJourney({ start, doorsByArticle }: DigJourneyProps) {
     } else if (nextStop) {
       setPath([...path, nextStop]);
       setNextStop(null);
+      setStartAtDoors(false);
     }
   };
 
@@ -50,16 +52,25 @@ export function DigJourney({ start, doorsByArticle }: DigJourneyProps) {
     setIsFalling(true);
   };
 
-  const goUp = () => {
+  // One page back: from the trail to the last article, from an article to the one before it, from
+  // the first doors to the feed. The like and the feed's next card were settled on the way in.
+  const goBack = () => {
     if (isFalling) return;
-    if (view === 'level' && depth > 0) setView('trail');
+    if (view === 'trail') setView('level');
+    else if (depth > 0) setPath(path.slice(0, -1));
     else router.back();
+    setStartAtDoors(false);
+  };
+
+  const tryAnotherDoor = () => {
+    goBack();
+    setStartAtDoors(true);
   };
 
   // The system back button does the same as the one on screen.
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      goUp();
+      goBack();
       return true;
     });
     return () => subscription.remove();
@@ -67,8 +78,18 @@ export function DigJourney({ start, doorsByArticle }: DigJourneyProps) {
 
   return (
     <View style={{ flex: 1 }}>
-      {view === 'level' ? <DigLevel path={path} doors={doors} onOpenDoor={openDoor} onSurface={goUp} /> : null}
-      {view === 'trail' ? <DigTrail path={path} onLeave={goUp} /> : null}
+      {view === 'level' ? (
+        <DigLevel
+          path={path}
+          doors={doors}
+          onOpenDoor={openDoor}
+          startAtDoors={startAtDoors}
+          onBack={goBack}
+          onTryAnotherDoor={tryAnotherDoor}
+          onSeeTrail={() => setView('trail')}
+        />
+      ) : null}
+      {view === 'trail' ? <DigTrail path={path} onLeave={() => router.back()} /> : null}
       {isFalling ? (
         <DigFall
           depth={Math.max(1, nextStop ? depth + 1 : depth)}

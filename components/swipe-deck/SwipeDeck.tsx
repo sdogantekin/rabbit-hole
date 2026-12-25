@@ -13,6 +13,7 @@ import Animated, {
 
 import { ArticleCard } from '@/components/card/ArticleCard';
 import { ArticleCardPeek } from '@/components/card/ArticleCardPeek';
+import { SwipeHint } from '@/components/swipe-deck/SwipeHint';
 import { DIG_PALETTES } from '@/constants/dig';
 import { colors, fonts } from '@/constants/theme';
 import { t } from '@/lib/localization';
@@ -45,7 +46,6 @@ interface SwipeDeckProps {
   onSwipe: (card: FeedCard, direction: SwipeDirection) => void;
   onTapCard: (card: FeedCard) => void;
   showHint: boolean;
-  onInteract: () => void;
   canDig: (card: FeedCard) => boolean;
   onDig: (card: FeedCard) => void;
 }
@@ -53,7 +53,7 @@ interface SwipeDeckProps {
 // Fully controlled: takes the current windowed batch of cards and reports swipes/taps up.
 // Knows nothing about Supabase or TanStack Query — that stays in the screen that uses it.
 export const SwipeDeck = forwardRef<SwipeDeckHandle, SwipeDeckProps>(function SwipeDeck(
-  { cards, onSwipe, onTapCard, showHint, onInteract, canDig, onDig },
+  { cards, onSwipe, onTapCard, showHint, canDig, onDig },
   ref,
 ) {
   const visibleCards = cards.slice(0, VISIBLE_STACK_SIZE);
@@ -76,7 +76,6 @@ export const SwipeDeck = forwardRef<SwipeDeckHandle, SwipeDeckProps>(function Sw
               onSwipe={onSwipe}
               onTapCard={onTapCard}
               showHint={showHint}
-              onInteract={onInteract}
               canDig={canDig(card)}
               onDig={onDig}
             />
@@ -112,13 +111,12 @@ interface DeckCardProps {
   onSwipe: (card: FeedCard, direction: SwipeDirection) => void;
   onTapCard: (card: FeedCard) => void;
   showHint: boolean;
-  onInteract: () => void;
   canDig: boolean;
   onDig: (card: FeedCard) => void;
 }
 
 const DeckCard = forwardRef<DeckCardHandle, DeckCardProps>(function DeckCard(
-  { card, onSwipe, onTapCard, showHint, onInteract, canDig, onDig },
+  { card, onSwipe, onTapCard, showHint, canDig, onDig },
   ref,
 ) {
   const translateX = useSharedValue(0);
@@ -166,7 +164,6 @@ const DeckCard = forwardRef<DeckCardHandle, DeckCardProps>(function DeckCard(
   useImperativeHandle(ref, () => ({ swipeAway, dig }), [swipeAway, dig]);
 
   const panGesture = Gesture.Pan()
-    .onBegin(() => runOnJS(onInteract)())
     .onUpdate((event) => {
       if (isLeaving.value) return;
       const isDigPull = canDig && event.translationY > Math.abs(event.translationX);
@@ -225,7 +222,7 @@ const DeckCard = forwardRef<DeckCardHandle, DeckCardProps>(function DeckCard(
     opacity: interpolate(digPull.value, [0, 90], [0, 1], Extrapolation.CLAMP),
   }));
   const hintOpacityStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(Math.abs(translateX.value), [0, 20], [1, 0], Extrapolation.CLAMP),
+    opacity: interpolate(Math.max(Math.abs(translateX.value), digPull.value), [0, 40], [1, 0], Extrapolation.CLAMP),
   }));
 
   return (
@@ -248,18 +245,8 @@ const DeckCard = forwardRef<DeckCardHandle, DeckCardProps>(function DeckCard(
           </Animated.View>
         ) : null}
         {showHint ? (
-          <Animated.View style={[StyleSheet.absoluteFill, styles.hintOverlay, hintOpacityStyle]} pointerEvents="none">
-            <View style={{ flexDirection: 'row', gap: 34 }}>
-              <View style={{ alignItems: 'center', gap: 8 }}>
-                <Text style={styles.hintArrow}>←</Text>
-                <Text style={styles.hintLabel}>{t('feed.stamps.skip')}</Text>
-              </View>
-              <View style={{ alignItems: 'center', gap: 8 }}>
-                <Text style={styles.hintArrow}>→</Text>
-                <Text style={styles.hintLabel}>{t('feed.stamps.like')}</Text>
-              </View>
-            </View>
-            <Text style={styles.hintBody}>{t('feed.hint.body')}</Text>
+          <Animated.View style={[StyleSheet.absoluteFill, hintOpacityStyle]} pointerEvents="none">
+            <SwipeHint canDig={canDig} />
           </Animated.View>
         ) : null}
       </Animated.View>
@@ -298,21 +285,4 @@ const styles = StyleSheet.create({
     backgroundColor: DIG_PALETTES[2].layers[4],
   },
   digLabelText: { fontFamily: fonts.sansBold, fontSize: 15, color: '#fff' },
-  hintOverlay: {
-    backgroundColor: 'rgba(0,0,0,0.45)',
-    borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 22,
-  },
-  hintArrow: { fontSize: 26, color: '#fff', fontFamily: fonts.sansBold },
-  hintLabel: { fontFamily: fonts.sansBold, fontSize: 12, letterSpacing: 0.5, color: '#fff' },
-  hintBody: {
-    fontFamily: fonts.sans,
-    fontSize: 13,
-    color: 'rgba(255,255,255,0.9)',
-    textAlign: 'center',
-    paddingHorizontal: 36,
-    lineHeight: 18,
-  },
 });

@@ -71,6 +71,8 @@ const config: ExpoConfig = {
     'expo-router',
     'expo-font',
     'expo-image',
+    // Each screen's own colour shows behind Android's navigation buttons.
+    ['expo-navigation-bar', { enforceContrast: false }],
     [
       'expo-splash-screen',
       {

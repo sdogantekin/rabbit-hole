@@ -14,7 +14,9 @@ import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { useFonts } from 'expo-font';
+import { NavigationBar } from 'expo-navigation-bar';
 import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -80,6 +82,9 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
+      {/* Dark icons for the app's light screens. Dark screens bring their own. */}
+      <StatusBar style="dark" />
+      <NavigationBar style="dark" />
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
           {/* animation: 'none' at this outermost level only — it governs the one-time

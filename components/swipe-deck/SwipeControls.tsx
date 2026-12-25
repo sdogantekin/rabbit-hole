@@ -1,5 +1,6 @@
 import { Pressable, View } from 'react-native';
 
+import { DigBalloon } from '@/components/dig/DigBalloon';
 import { DigButton } from '@/components/dig/DigButton';
 import { DIG_ENABLED } from '@/constants/dig';
 import { Ionicons } from '@/constants/icons';
@@ -11,12 +12,19 @@ interface SwipeControlsProps {
   onLike: () => void;
   /** Left out when the card has no doors; the button is then not shown. */
   onDig?: () => void;
+  /** Explains the Dig button to someone who hasn't met it yet. */
+  showDigBalloon?: boolean;
   disabled?: boolean;
 }
 
+// Room for the balloon, so it doesn't cover the card's Wikipedia credit.
+const BALLOON_SPACE = 44;
+
 // Accessible, tap-target alternative to the swipe gesture (requirements.md §7). Wired by
 // the feed screen to the exact same handler the gesture uses — one code path either way.
-export function SwipeControls({ onSkip, onLike, onDig, disabled }: SwipeControlsProps) {
+export function SwipeControls({ onSkip, onLike, onDig, showDigBalloon, disabled }: SwipeControlsProps) {
+  const hasBalloon = Boolean(onDig && showDigBalloon);
+
   return (
     <View
       style={{
@@ -24,10 +32,10 @@ export function SwipeControls({ onSkip, onLike, onDig, disabled }: SwipeControls
         alignItems: 'center',
         justifyContent: 'center',
         gap: 28,
-        paddingTop: 16,
+        paddingTop: hasBalloon ? 16 + BALLOON_SPACE : 16,
         paddingBottom: 16,
         // Fits the Dig button, so the deck keeps its height between cards with and without one.
-        minHeight: DIG_ENABLED ? 112 : undefined,
+        minHeight: DIG_ENABLED && !hasBalloon ? 112 : undefined,
       }}
     >
       <Pressable
@@ -49,6 +57,7 @@ export function SwipeControls({ onSkip, onLike, onDig, disabled }: SwipeControls
         <Ionicons name="close" size={24} color={colors.negative} />
       </Pressable>
       {onDig ? <DigButton onPress={onDig} disabled={disabled} /> : null}
+      {hasBalloon ? <DigBalloon /> : null}
       <Pressable
         onPress={onLike}
         disabled={disabled}

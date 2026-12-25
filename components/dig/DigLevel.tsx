@@ -1,12 +1,13 @@
 import { StatusBar } from 'expo-status-bar';
+import { useRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
 
 import { ArticleImage } from '@/components/card/ArticleImage';
 import { ArticleWindow } from '@/components/dig/ArticleWindow';
 import type { DigStop } from '@/components/dig/DigJourney';
+import { DigTopBar } from '@/components/dig/DigTopBar';
 import { DoorCard } from '@/components/dig/DoorCard';
 import { RabbitIcon } from '@/components/dig/RabbitIcon';
 import { WikipediaCredit } from '@/components/dig/WikipediaCredit';
@@ -20,37 +21,44 @@ interface DigLevelProps {
   /** Empty at the bottom, or where the tunnel ends. */
   doors: DigDoor[];
   onOpenDoor: (door: DigDoor) => void;
-  onSurface: () => void;
+  /** Open on the doors instead of the article: the user came back for another one. */
+  startAtDoors: boolean;
+  onBack: () => void;
+  onTryAnotherDoor: () => void;
+  onSeeTrail: () => void;
 }
 
-export function DigLevel({ path, doors, onOpenDoor, onSurface }: DigLevelProps) {
+export function DigLevel({
+  path,
+  doors,
+  onOpenDoor,
+  startAtDoors,
+  onBack,
+  onTryAnotherDoor,
+  onSeeTrail,
+}: DigLevelProps) {
   const insets = useSafeAreaInsets();
+  const scrollRef = useRef<ScrollView>(null);
   const depth = path.length - 1;
   const { article, hook } = path[depth];
   // The edge already has the colours of the first level.
   const palette = DIG_PALETTES[Math.max(1, depth)];
   const text = { color: palette.text };
   const atBottom = depth === DIG_MAX_DEPTH;
+  const hasDoors = doors.length > 0;
 
   return (
     <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: palette.background }}>
       <StatusBar style="light" />
-      <View style={styles.bar}>
-        <View style={styles.depth}>
-          <View style={{ flexDirection: 'row', gap: 4 }}>
-            {[1, 2, 3].map((step) => (
-              <View key={step} style={[styles.step, { backgroundColor: palette.text, opacity: step <= depth ? 1 : 0.25 }]} />
-            ))}
-          </View>
-          <Text style={[styles.depthText, text]}>{depth ? t('dig.level', { level: depth }) : t('dig.atTheEdge')}</Text>
-        </View>
-        <Pressable onPress={onSurface} accessibilityRole="button" style={[styles.surface, { borderColor: palette.text }]}>
-          <Text style={[styles.depthText, text]}>{depth ? t('dig.surfaceCta') : t('dig.backCta')}</Text>
-        </Pressable>
-      </View>
+      <DigTopBar path={path} color={palette.text} onBack={onBack} onFinish={depth ? onSeeTrail : undefined} />
 
       {/* A new scroll view per level, so each one starts at the top. */}
-      <ScrollView key={depth} contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 22 + insets.bottom }}>
+      <ScrollView
+        key={depth}
+        ref={scrollRef}
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 4, paddingBottom: 22 }}
+      >
         {depth === 0 ? (
           <View style={styles.start}>
             <ArticleWindow uri={article.thumbnailUrl} depth={0} size={74} style={styles.startPicture} />
@@ -67,24 +75,11 @@ export function DigLevel({ path, doors, onOpenDoor, onSurface }: DigLevelProps) 
               {hook}
             </Animated.Text>
             <Animated.View entering={FadeInDown.duration(450)} style={styles.sheet}>
-              <View style={{ height: 200 }}>
+              <View style={{ height: 240 }}>
                 <ArticleImage
                   uri={article.thumbnailUrl}
                   fallback={<View style={{ flex: 1, backgroundColor: palette.layers[1] }} />}
                 />
-                {/* Torn paper around the picture, in the level's colours. */}
-                <Svg style={StyleSheet.absoluteFill} viewBox="0 0 354 200" preserveAspectRatio="none" pointerEvents="none">
-                  <Path
-                    fillRule="evenodd"
-                    fill={palette.layers[2]}
-                    d="M-9-9H363V209H-9zM60-2 312 3 366 88 336 210 24 204-10 104z"
-                  />
-                  <Path
-                    fillRule="evenodd"
-                    fill={palette.layers[3]}
-                    d="M-9-9H363V209H-9zM38-6 332-5 376 96 348 214 10 213-20 90z"
-                  />
-                </Svg>
               </View>
               <View style={{ paddingHorizontal: 18, paddingTop: 15, paddingBottom: 16 }}>
                 <Text style={styles.title}>{article.title}</Text>
@@ -99,9 +94,16 @@ export function DigLevel({ path, doors, onOpenDoor, onSurface }: DigLevelProps) 
           </>
         )}
 
-        {doors.length > 0 ? (
+        {hasDoors ? (
           <>
-            <Text style={[styles.ask, text]}>{depth ? t('dig.nextDoors') : t('dig.firstDoors')}</Text>
+            <Text
+              style={[styles.ask, text]}
+              onLayout={({ nativeEvent }) => {
+                if (startAtDoors) scrollRef.current?.scrollTo({ y: nativeEvent.layout.y - 10, animated: false });
+              }}
+            >
+              {depth ? t('dig.nextDoors') : t('dig.firstDoors')}
+            </Text>
             {doors.map((door, index) => (
               <DoorCard
                 key={door.article.pageId}
@@ -112,38 +114,44 @@ export function DigLevel({ path, doors, onOpenDoor, onSurface }: DigLevelProps) 
               />
             ))}
           </>
-        ) : (
-          <Animated.View entering={FadeInDown.duration(500).delay(200)}>
-            <View style={styles.end}>
-              <RabbitIcon size={74} />
+        ) : null}
+      </ScrollView>
+
+      {/* Below the scroll view, not over it, so it never hides the article. */}
+      {hasDoors ? null : (
+        <View style={styles.actions}>
+          <View style={styles.end}>
+            <RabbitIcon size={56} />
+            <View style={{ flex: 1 }}>
               <Text style={[styles.endTitle, text]}>{atBottom ? t('dig.bottomTitle') : t('dig.endTitle')}</Text>
               <Text style={[styles.endBody, text]}>
                 {atBottom ? t('dig.bottomBody', { from: path[0].article.title, to: article.title }) : t('dig.endBody')}
               </Text>
             </View>
-            <Pressable onPress={onSurface} accessibilityRole="button" style={styles.trailButton}>
-              <Text style={{ fontFamily: fonts.sansBold, fontSize: 15, color: colors.ink }}>{t('dig.seeTrailCta')}</Text>
+          </View>
+          {atBottom ? null : (
+            <Pressable onPress={onTryAnotherDoor} accessibilityRole="button" style={[styles.button, styles.mainButton]}>
+              <Text style={[styles.buttonText, { color: colors.ink }]}>{t('dig.tryAnotherCta')}</Text>
             </Pressable>
-          </Animated.View>
-        )}
-      </ScrollView>
+          )}
+          <Pressable
+            onPress={onSeeTrail}
+            accessibilityRole="button"
+            style={[styles.button, atBottom ? styles.mainButton : { borderWidth: 1.5, borderColor: palette.text }]}
+          >
+            <Text style={[styles.buttonText, { color: atBottom ? colors.ink : palette.text }]}>{t('dig.seeTrailCta')}</Text>
+          </Pressable>
+        </View>
+      )}
+
+      {/* Behind Android's navigation buttons: a lighter tone of the page, because the buttons stay
+          dark. On Android 11-14 the system ignores expo-navigation-bar's request for light ones. */}
+      <View style={{ height: insets.bottom, backgroundColor: palette.layers[1] }} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, paddingVertical: 12 },
-  depth: { flexDirection: 'row', alignItems: 'center', gap: 9 },
-  step: { width: 18, height: 6, borderRadius: 3 },
-  depthText: { fontFamily: fonts.sansBold, fontSize: 14 },
-  surface: {
-    minHeight: 44,
-    paddingHorizontal: 16,
-    borderRadius: 99,
-    borderWidth: 1.5,
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.15)',
-  },
   start: { flexDirection: 'row', alignItems: 'center', gap: 14, marginHorizontal: 2, marginBottom: 6 },
   startPicture: { width: 74, height: 74, borderRadius: 18 },
   startTitle: { fontFamily: fonts.serif, fontSize: 25, lineHeight: 29 },
@@ -154,15 +162,11 @@ const styles = StyleSheet.create({
   extract: { fontFamily: fonts.sans, fontSize: 14.5, lineHeight: 21, marginTop: 8, color: colors.inkSecondary },
   credit: { marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.neutralWash },
   ask: { fontFamily: fonts.serif, fontSize: 20, marginHorizontal: 4, marginTop: 22, marginBottom: 10 },
-  end: { alignItems: 'center', paddingHorizontal: 10, paddingTop: 26, paddingBottom: 14 },
-  endTitle: { fontFamily: fonts.serif, fontSize: 25, marginTop: 6 },
-  endBody: { fontFamily: fonts.sans, fontSize: 15, lineHeight: 21, marginTop: 6, textAlign: 'center', opacity: 0.85 },
-  trailButton: {
-    minHeight: 52,
-    marginTop: 10,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: digColors.paper,
-  },
+  end: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 },
+  endTitle: { fontFamily: fonts.serif, fontSize: 22, lineHeight: 27 },
+  endBody: { fontFamily: fonts.sans, fontSize: 14, lineHeight: 19, marginTop: 2, opacity: 0.85 },
+  actions: { paddingHorizontal: 18, paddingVertical: 12, gap: 10 },
+  button: { minHeight: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  mainButton: { backgroundColor: digColors.paper },
+  buttonText: { fontFamily: fonts.sansBold, fontSize: 15 },
 });

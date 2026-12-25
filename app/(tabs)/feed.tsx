@@ -10,6 +10,7 @@ import { colors, fonts } from '@/constants/theme';
 import { t } from '@/lib/localization';
 import { useAuthStore } from '@/lib/store/auth-store';
 import { useFeedStore } from '@/lib/store/feed-store';
+import { useHintsStore } from '@/lib/store/hints-store';
 import {
   useFetchNextBatchMutation,
   usePrimeArticleCache,
@@ -36,7 +37,9 @@ export default function Feed() {
   const [caughtUp, setCaughtUp] = useState(false);
   const [initialLoadFailed, setInitialLoadFailed] = useState(false);
   const [refillFailed, setRefillFailed] = useState(false);
-  const [hasInteracted, setHasInteracted] = useState(false);
+  // Tapping the hint away opens the card; it comes back next time, until the first swipe.
+  const [isHintClosed, setIsHintClosed] = useState(false);
+  const hints = useHintsStore();
   const [isButtonSwipePending, setIsButtonSwipePending] = useState(false);
   // Tracks the last epoch this screen loaded for, not just "have I ever loaded" — an
   // interest-change refresh bumps the store's epoch and clears the deck, and this needs to
@@ -119,25 +122,26 @@ export default function Feed() {
     }
   }, [deck, currentIndex]);
 
+  const canDig = (card: FeedCard) => dig?.doorsByArticle.has(card.pageId) ?? false;
+
   const handleSwipe = (card: FeedCard, direction: 'like' | 'skip') => {
     // Fire-and-continue: the deck advances immediately regardless of network speed
     // (requirements.md §7's smoothness target), not after the swipe round-trip completes.
     submitSwipe.mutate({ pageId: card.pageId, lang: card.lang, direction, categoryId: card.categoryId });
-    setHasInteracted(true);
+    hints.markSwiped(canDig(card));
     setIsButtonSwipePending(false);
     advance();
   };
 
-  const canDig = (card: FeedCard) => dig?.doorsByArticle.has(card.pageId) ?? false;
-
   // Digging counts as a like. The dig screen moves the deck on once it covers the feed.
   const handleDig = (card: FeedCard) => {
     submitSwipe.mutate({ pageId: card.pageId, lang: card.lang, direction: 'like', categoryId: card.categoryId });
-    setHasInteracted(true);
+    hints.markSwiped(true);
     router.push(`/dig/${card.pageId}`);
   };
 
   const handleTapCard = (card: FeedCard) => {
+    setIsHintClosed(true);
     router.push(`/card/${card.pageId}`);
   };
 
@@ -203,8 +207,7 @@ export default function Feed() {
           cards={remainingCards}
           onSwipe={handleSwipe}
           onTapCard={handleTapCard}
-          showHint={currentIndex === 0 && !hasInteracted}
-          onInteract={() => setHasInteracted(true)}
+          showHint={hints.isLoaded && !hints.hasSwiped && !isHintClosed}
           canDig={canDig}
           onDig={handleDig}
         />
@@ -213,6 +216,7 @@ export default function Feed() {
         onSkip={() => handleButtonSwipe('skip')}
         onLike={() => handleButtonSwipe('like')}
         onDig={canDig(remainingCards[0]) ? () => deckRef.current?.digTop() : undefined}
+        showDigBalloon={hints.isLoaded && hints.hasSwiped && !hints.hasSeenDig}
         disabled={isButtonSwipePending}
       />
     </View>
