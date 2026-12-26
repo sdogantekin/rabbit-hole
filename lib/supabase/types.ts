@@ -114,6 +114,22 @@ export interface Database {
         Update: Partial<Database['public']['Tables']['dig_starts']['Row']>;
         Relationships: [];
       };
+      dig_photos: {
+        Row: {
+          lang: string;
+          article_pageid: number;
+          file_name: string;
+          file_page_url: string;
+          author: string | null;
+          license: string | null;
+          license_url: string | null;
+          is_shareable: boolean;
+          needs_credit: boolean;
+        };
+        Insert: Omit<Database['public']['Tables']['dig_photos']['Row'], 'lang'> & { lang?: string };
+        Update: Partial<Database['public']['Tables']['dig_photos']['Row']>;
+        Relationships: [];
+      };
       swipes: {
         Row: {
           id: string;

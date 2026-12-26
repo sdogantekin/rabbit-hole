@@ -15,6 +15,14 @@ export interface DigDoor {
 /** Three doors per article; articles without doors are missing. */
 export type DigDoors = Map<number, DigDoor[]>;
 
+export interface DigPhoto {
+  fileName: string;
+  author: string | null;
+  license: string | null;
+  isShareable: boolean;
+  needsCredit: boolean;
+}
+
 async function fetchDigStarts(): Promise<Set<number>> {
   const { data, error } = await supabase.from('dig_starts').select('article_pageid').eq('lang', 'en');
   if (error) throw error;
@@ -73,4 +81,30 @@ export function useDigPathQuery(pageId: number) {
 /** Loads the doors of cards about to be on top, so falling in never waits for them. */
 export function usePrefetchDigPaths(pageIds: number[]) {
   useQueries({ queries: pageIds.map(digPathQuery) });
+}
+
+async function fetchDigPhotos(pageIds: number[]): Promise<Map<number, DigPhoto>> {
+  const { data, error } = await supabase
+    .from('dig_photos')
+    .select('article_pageid, file_name, author, license, is_shareable, needs_credit')
+    .eq('lang', 'en')
+    .in('article_pageid', pageIds);
+  if (error) throw error;
+  return new Map(
+    data.map((row) => [
+      row.article_pageid,
+      {
+        fileName: row.file_name,
+        author: row.author,
+        license: row.license,
+        isShareable: row.is_shareable,
+        needsCredit: row.needs_credit,
+      },
+    ]),
+  );
+}
+
+/** Who made the photos of these articles; only the shared picture needs it. */
+export function digPhotosQuery(pageIds: number[]) {
+  return { queryKey: ['dig-photos', ...pageIds], queryFn: () => fetchDigPhotos(pageIds), staleTime: Infinity };
 }

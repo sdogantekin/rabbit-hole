@@ -21,6 +21,7 @@ The client never talks to Wikimedia or Claude directly. Everything content- or A
 - **articles_cache** — wikipedia_pageid, title, extract, thumbnail_url, source_url, categories (array), lang, cached_at, ttl_expires_at, in_feed (passed the feed filters in §3)
 - **dig_doors** — article_pageid, lang, position (1-3), door_pageid, hook. Three doors per article for Dig (§7); public read, written only by migrations
 - **dig_starts** — article_pageid, lang. The feed cards a Dig journey can start from (§7); public read, written only by migrations. `get_dig_cards` picks the ones the reader hasn't swiped, `get_dig_path` returns every door below one card
+- **dig_photos** — article_pageid, lang, file_name, file_page_url, author, license, license_url, is_shareable, needs_credit. Who made a Dig article's photo, from Wikimedia's imageinfo; used only on the shared picture of a trail; public read, written only by migrations
 - **swipes** — id, user_id, article_pageid, direction (like/skip), category_id, created_at
 - **saved_articles** — user_id, article_pageid, saved_at (derived from likes, kept separate for a clean "saved" view)
 - **quiz_sessions** — id, user_id, created_at, score, total_questions
