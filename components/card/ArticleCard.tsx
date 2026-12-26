@@ -12,7 +12,6 @@ import { t } from '@/lib/localization';
 import type { FeedCard } from '@/lib/supabase/queries/feed';
 
 const EXTRACT_LINE_HEIGHT = 20;
-const MAX_EXTRACT_LINES = 4;
 
 interface ArticleCardProps {
   card: FeedCard;
@@ -21,8 +20,8 @@ interface ArticleCardProps {
 }
 
 export function ArticleCard({ card, onDig }: ArticleCardProps) {
-  // The extract gives way when a long title, the Dig row or a small screen leaves less room.
-  const [extractLines, setExtractLines] = useState(MAX_EXTRACT_LINES);
+  // The extract fills the room between the title and what is below it, in whole lines.
+  const [extractLines, setExtractLines] = useState(4);
   const category = INTEREST_CATEGORIES.find((c) => c.id === card.categoryId);
   const accentColor = getCategoryColor(card.categoryId);
 
@@ -81,8 +80,7 @@ export function ArticleCard({ card, onDig }: ArticleCardProps) {
         <View
           style={{ flex: 1, overflow: 'hidden' }}
           onLayout={({ nativeEvent }) => {
-            const lines = Math.floor(nativeEvent.layout.height / EXTRACT_LINE_HEIGHT);
-            setExtractLines(Math.min(MAX_EXTRACT_LINES, Math.max(1, lines)));
+            setExtractLines(Math.max(1, Math.floor(nativeEvent.layout.height / EXTRACT_LINE_HEIGHT)));
           }}
         >
           <Text
