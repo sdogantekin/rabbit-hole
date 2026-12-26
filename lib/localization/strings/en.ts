@@ -70,6 +70,12 @@ export const en = {
     trailTitle: '{{from}} to {{to}}',
     trailSteps: { one: 'in one step', two: 'in two steps', three: 'in three steps' },
     backToFeedCta: 'Back to the feed',
+    shareCta: 'Share this trail',
+    sharing: 'Preparing the picture…',
+    shareError: 'Couldn’t share this trail. Try again.',
+    shareMessage: 'I went from {{from}} to {{to}}. Where would you end up?',
+    photoCredits: 'Photos: {{credits}}',
+    rabbitCredit: 'Rabbit: Delapouite, CC BY 3.0',
   },
   reader: {
     readOnWikipediaCta: 'Read on Wikipedia',

@@ -12,6 +12,10 @@ export const DIG_PREFETCH_COUNT = 4;
 
 export const DIG_MAX_DEPTH = 3;
 
+// Shared trails link to docs/d, like shared quizzes link to docs/q (see constants/quiz.ts).
+export const DIG_LINK_PATH = '/rabbit-hole/d';
+export const DIG_LINK_BASE = `https://sdogantekin.github.io${DIG_LINK_PATH}/`;
+
 export interface DigPalette {
   background: string;
   text: string;

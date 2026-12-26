@@ -1,20 +1,40 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect } from 'react';
 
 import { DigJourney } from '@/components/dig/DigJourney';
 import { DIG_ENABLED } from '@/constants/dig';
+import { useAuthStore } from '@/lib/store/auth-store';
 import { useFeedStore } from '@/lib/store/feed-store';
+import { useOnboardingStore } from '@/lib/store/onboarding-store';
 import { useDigPathQuery } from '@/lib/supabase/queries/dig';
 import { useArticleCacheQuery } from '@/lib/supabase/queries/feed';
 
-// Opened from the feed; a deep link works too.
+// Opened from the feed, or from a shared trail's link (app/+native-intent.ts).
 export default function DigScreen() {
   const params = useLocalSearchParams<{ id: string; from?: string; x?: string; y?: string }>();
   const pageId = Number(params.id);
   const isFromFeed = params.from === 'feed';
   const router = useRouter();
+  const session = useAuthStore((s) => s.session);
+  const isInitializing = useAuthStore((s) => s.isInitializing);
+  const setPendingDigId = useOnboardingStore((s) => s.setPendingDigId);
   const advanceFeed = useFeedStore((state) => state.advance);
   const article = useArticleCacheQuery(pageId);
   const doors = useDigPathQuery(pageId);
+
+  // No session yet: remember the card so onboarding ends here, like a shared quiz does.
+  useEffect(() => {
+    if (isInitializing) return;
+    if (session) {
+      setPendingDigId(null);
+      return;
+    }
+    setPendingDigId(pageId);
+    if (router.canGoBack()) router.back();
+    else router.replace('/(onboarding)/intro');
+  }, [isInitializing, session, pageId, router, setPendingDigId]);
+
+  if (!session) return null;
 
   // Dig is off, or this card can't be dug into: the article itself is the next best thing.
   if (!DIG_ENABLED || (article.isError && !article.data)) return <Redirect href={`/card/${pageId}`} />;

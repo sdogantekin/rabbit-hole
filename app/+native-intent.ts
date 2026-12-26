@@ -1,3 +1,4 @@
+import { DIG_LINK_PATH } from '@/constants/dig';
 import { SHARED_QUIZ_LINK_PATH } from '@/constants/quiz';
 
 // Share links are https URLs (see constants/quiz.ts for why) carrying the quiz id as a query
@@ -9,9 +10,13 @@ import { SHARED_QUIZ_LINK_PATH } from '@/constants/quiz';
 // whose searchParams support varies, and this runs on the cold-start path where a throw would
 // mean the link silently opens the app to a blank screen.
 const SHARED_QUIZ_ID = new RegExp(`${SHARED_QUIZ_LINK_PATH}/?\\?(?:.*&)?id=([0-9a-fA-F-]{36})`);
+// A shared Dig trail carries only the number of the article it starts from.
+const DIG_START_ID = new RegExp(`${DIG_LINK_PATH}/?\\?(?:.*&)?id=(\\d{1,12})(?!\\d)`);
 
 export function redirectSystemPath({ path }: { path: string; initial: boolean }): string {
   const match = SHARED_QUIZ_ID.exec(path);
+  const dig = DIG_START_ID.exec(path);
+  if (dig) return `/dig/${dig[1]}`;
   // Anything else — including the rabbithole:// scheme links the landing page's fallback
   // button still produces — is handed back untouched for normal route resolution.
   return match ? `/shared-quiz/${match[1]}` : path;

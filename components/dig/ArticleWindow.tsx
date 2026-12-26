@@ -13,10 +13,12 @@ interface ArticleWindowProps {
   /** Width of the heptagon frame. */
   size: number;
   style?: StyleProp<ViewStyle>;
+  /** The picture has loaded, or failed to. */
+  onSettled?: (isLoaded: boolean) => void;
 }
 
 // An article's picture, seen through a hole in layers of paper in the depth's colours.
-export function ArticleWindow({ uri, depth, size, style }: ArticleWindowProps) {
+export function ArticleWindow({ uri, depth, size, style, onSettled }: ArticleWindowProps) {
   const { layers } = DIG_PALETTES[depth];
   // Tall pictures are mostly portraits: keep the face.
   const [isTall, setIsTall] = useState(false);
@@ -31,7 +33,11 @@ export function ArticleWindow({ uri, depth, size, style }: ArticleWindowProps) {
           style={{ width: size * 0.82, height: size * 0.82 }}
           contentFit="cover"
           contentPosition={isTall ? 'top' : 'center'}
-          onLoad={({ source }) => setIsTall(source.height > source.width)}
+          onLoad={({ source }) => {
+            setIsTall(source.height > source.width);
+            onSettled?.(true);
+          }}
+          onError={() => onSettled?.(false)}
           accessible={false}
         />
       ) : null}
@@ -47,7 +53,7 @@ export function ArticleWindow({ uri, depth, size, style }: ArticleWindowProps) {
             <Path d={ring(97, -0.05)} fill="#000000" fillRule="evenodd" />
           </G>
           <Path d={ring(95, -0.05)} fill={layers[1]} fillRule="evenodd" />
-          <Polygon points={HOLE} fill={layers[2]} opacity={0.2} />
+          <Polygon points={HOLE} fill={layers[2]} opacity={uri ? 0.2 : 1} />
           <Polygon points={HOLE} fill="none" stroke="#000000" strokeOpacity={0.33} strokeWidth={3} />
         </Svg>
       </View>
