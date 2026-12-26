@@ -1,4 +1,3 @@
-import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { BackHandler, View } from 'react-native';
 
@@ -7,9 +6,7 @@ import { DigLevel } from '@/components/dig/DigLevel';
 import type { DigOrigin } from '@/components/dig/DigRow';
 import { DigTrail } from '@/components/dig/DigTrail';
 import { DIG_MAX_DEPTH } from '@/constants/dig';
-import { useFeedStore } from '@/lib/store/feed-store';
-import type { FeedCard } from '@/lib/supabase/queries/feed';
-import type { DigArticle, DigDoor } from '@/lib/supabase/queries/dig';
+import type { DigArticle, DigDoor, DigDoors } from '@/lib/supabase/queries/dig';
 
 export interface DigStop {
   article: DigArticle;
@@ -18,15 +15,21 @@ export interface DigStop {
 }
 
 interface DigJourneyProps {
-  start: FeedCard;
-  doorsByArticle: Map<number, DigDoor[]>;
+  start: DigArticle;
+  /** Missing while they load. They are loaded ahead, so that is rare. */
+  doorsByArticle?: DigDoors;
+  /** Set when loading them failed. */
+  onRetryDoors?: () => void;
+  /** The start card was liked on the way in. */
+  isLiked: boolean;
+  /** The hole covers what was on screen before. */
+  onEntered?: () => void;
+  onLeave: () => void;
   /** Where the first hole opens; the middle of the screen when left out. */
   origin?: DigOrigin;
 }
 
-export function DigJourney({ start, doorsByArticle, origin }: DigJourneyProps) {
-  const router = useRouter();
-  const advanceFeed = useFeedStore((state) => state.advance);
+export function DigJourney({ start, doorsByArticle, onRetryDoors, isLiked, onEntered, onLeave, origin }: DigJourneyProps) {
   const [path, setPath] = useState<DigStop[]>([{ article: start }]);
   // "opening": the hole is still growing over the feed, which shows through.
   const [view, setView] = useState<'opening' | 'level' | 'trail'>('opening');
@@ -35,13 +38,13 @@ export function DigJourney({ start, doorsByArticle, origin }: DigJourneyProps) {
   const [startAtDoors, setStartAtDoors] = useState(false);
 
   const depth = path.length - 1;
-  const found = depth < DIG_MAX_DEPTH ? (doorsByArticle.get(path[depth].article.pageId) ?? []) : [];
+  const found = depth < DIG_MAX_DEPTH ? (doorsByArticle?.get(path[depth].article.pageId) ?? []) : [];
   // Never lead back to an article that was already passed.
   const doors = found.some((door) => path.some((stop) => stop.article.pageId === door.article.pageId)) ? [] : found;
 
   const handleCovered = () => {
     if (view === 'opening') {
-      advanceFeed();
+      onEntered?.();
       setView('level');
     } else if (nextStop) {
       setPath([...path, nextStop]);
@@ -60,7 +63,7 @@ export function DigJourney({ start, doorsByArticle, origin }: DigJourneyProps) {
   const goBack = () => {
     if (isFalling) return;
     if (view === 'level' && depth > 0) setPath(path.slice(0, -1));
-    else router.back();
+    else onLeave();
     setStartAtDoors(false);
   };
 
@@ -83,7 +86,9 @@ export function DigJourney({ start, doorsByArticle, origin }: DigJourneyProps) {
       {view === 'level' ? (
         <DigLevel
           path={path}
-          doors={doors}
+          isLiked={isLiked}
+          doors={doorsByArticle ? doors : undefined}
+          onRetryDoors={onRetryDoors}
           onOpenDoor={openDoor}
           startAtDoors={startAtDoors}
           onBack={goBack}

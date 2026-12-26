@@ -6,6 +6,7 @@ import { Pressable, Text, View } from 'react-native';
 import type { DigOrigin } from '@/components/dig/DigRow';
 import { SwipeControls } from '@/components/swipe-deck/SwipeControls';
 import { SwipeDeck, type SwipeDeckHandle } from '@/components/swipe-deck/SwipeDeck';
+import { DIG_PREFETCH_COUNT } from '@/constants/dig';
 import { IMAGE_PREFETCH_COUNT, INITIAL_BATCH_SIZE, PREFETCH_THRESHOLD, REFILL_BATCH_SIZE } from '@/constants/feed';
 import { colors, fonts } from '@/constants/theme';
 import { t } from '@/lib/localization';
@@ -18,7 +19,7 @@ import {
   useSubmitSwipeMutation,
   type FeedCard,
 } from '@/lib/supabase/queries/feed';
-import { useDigQuery } from '@/lib/supabase/queries/dig';
+import { useDigStartsQuery, usePrefetchDigPaths } from '@/lib/supabase/queries/dig';
 
 export default function Feed() {
   const router = useRouter();
@@ -33,7 +34,7 @@ export default function Feed() {
   const fetchNextBatch = useFetchNextBatchMutation();
   const submitSwipe = useSubmitSwipeMutation(session?.user.id);
   const primeArticleCache = usePrimeArticleCache();
-  const { data: dig, isLoading: isDigLoading } = useDigQuery();
+  const { data: digStarts } = useDigStartsQuery();
 
   const [caughtUp, setCaughtUp] = useState(false);
   const [initialLoadFailed, setInitialLoadFailed] = useState(false);
@@ -53,14 +54,12 @@ export default function Feed() {
 
   const loadBatch = useCallback(
     (size: number, isInitial = false) => {
-      fetchNextBatch.mutate(size, {
+      const deckPageIds = useFeedStore.getState().deck.map((card) => card.pageId);
+      fetchNextBatch.mutate({ batchSize: size, deckPageIds }, {
         onSuccess: (cards) => {
           cards.forEach(primeArticleCache);
           if (isInitial) {
-            const startCards = dig?.startCards ?? [];
-            startCards.forEach(primeArticleCache);
-            const startIds = new Set(startCards.map((card) => card.pageId));
-            setDeck([...startCards, ...cards.filter((card) => !startIds.has(card.pageId))]);
+            setDeck(cards);
             setCaughtUp(cards.length === 0);
           } else {
             // get_unseen_articles_for_category only excludes swiped articles, not ones
@@ -83,16 +82,15 @@ export default function Feed() {
         },
       });
     },
-    [fetchNextBatch, primeArticleCache, setDeck, appendCards, dig],
+    [fetchNextBatch, primeArticleCache, setDeck, appendCards],
   );
 
   useEffect(() => {
-    if (isDigLoading) return;
     if (lastLoadedEpoch.current !== epoch && deck.length === 0) {
       lastLoadedEpoch.current = epoch;
       loadBatch(INITIAL_BATCH_SIZE, true);
     }
-  }, [epoch, deck.length, loadBatch, isDigLoading]);
+  }, [epoch, deck.length, loadBatch]);
 
   // Prefetch-when-low: keeps swiping from ever waiting on a network call. Stops retrying on
   // refillFailed instead of hammering the same failing request forever — the empty-deck view
@@ -121,7 +119,8 @@ export default function Feed() {
     }
   }, [deck, currentIndex]);
 
-  const canDig = (card: FeedCard) => dig?.doorsByArticle.has(card.pageId) ?? false;
+  const canDig = (card: FeedCard) => digStarts?.has(card.pageId) ?? false;
+  usePrefetchDigPaths(remainingCards.slice(0, DIG_PREFETCH_COUNT).filter(canDig).map((card) => card.pageId));
 
   const handleSwipe = (card: FeedCard, direction: 'like' | 'skip') => {
     // Fire-and-continue: the deck advances immediately regardless of network speed
@@ -136,7 +135,7 @@ export default function Feed() {
   const handleDig = (card: FeedCard, origin?: DigOrigin) => {
     submitSwipe.mutate({ pageId: card.pageId, lang: card.lang, direction: 'like', categoryId: card.categoryId });
     hints.markSwiped();
-    router.push({ pathname: '/dig/[id]', params: { id: card.pageId, ...origin } });
+    router.push({ pathname: '/dig/[id]', params: { id: card.pageId, from: 'feed', ...origin } });
   };
 
   const handleTapCard = (card: FeedCard) => {
@@ -151,7 +150,7 @@ export default function Feed() {
     deckRef.current?.swipeTop(direction);
   };
 
-  if (deck.length === 0 && (fetchNextBatch.isPending || isDigLoading)) {
+  if (deck.length === 0 && fetchNextBatch.isPending) {
     return (
       <View style={styles.centeredScreen}>
         <Text style={styles.mutedText}>{t('feed.loading')}</Text>

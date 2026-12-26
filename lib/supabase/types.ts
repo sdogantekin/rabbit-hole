@@ -108,6 +108,12 @@ export interface Database {
           },
         ];
       };
+      dig_starts: {
+        Row: { lang: string; article_pageid: number };
+        Insert: { lang?: string; article_pageid: number };
+        Update: Partial<Database['public']['Tables']['dig_starts']['Row']>;
+        Relationships: [];
+      };
       swipes: {
         Row: {
           id: string;
@@ -255,6 +261,29 @@ export interface Database {
           p_limit: number;
         };
         Returns: Database['public']['Tables']['articles_cache']['Row'][];
+      };
+      get_dig_path: {
+        Args: { p_pageid: number; p_lang?: string };
+        Returns: {
+          article_pageid: number;
+          hook: string;
+          door_pageid: number;
+          title: string;
+          extract: string;
+          thumbnail_url: string | null;
+          source_url: string;
+        }[];
+      };
+      get_dig_cards: {
+        Args: { p_exclude: number[]; p_limit: number; p_lang?: string };
+        Returns: {
+          wikipedia_pageid: number;
+          title: string;
+          extract: string;
+          thumbnail_url: string | null;
+          source_url: string;
+          category_id: string;
+        }[];
       };
       increment_discovery_score: {
         Args: {

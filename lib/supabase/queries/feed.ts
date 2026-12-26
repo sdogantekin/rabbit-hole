@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { DIG_CARD_INTERVAL, DIG_ENABLED, DIG_FIRST_CARD_INDEX } from '@/constants/dig';
 import { trackEvent } from '@/lib/analytics';
 import { supabase } from '@/lib/supabase/client';
+import { fetchDigCards } from '@/lib/supabase/queries/dig';
 import { useBadgeCelebrationStore } from '@/lib/store/badge-celebration-store';
 import { useLevelUpStore } from '@/lib/store/level-up-store';
 import { getLocalTimezone } from '@/lib/timezone';
@@ -16,6 +18,12 @@ export interface FeedCard {
   categoryId: string;
 }
 
+interface NextBatchInput {
+  batchSize: number;
+  /** Cards already in the deck. */
+  deckPageIds: number[];
+}
+
 interface SubmitSwipeInput {
   pageId: number;
   lang?: string;
@@ -23,12 +31,26 @@ interface SubmitSwipeInput {
   categoryId: string;
 }
 
-async function fetchNextBatch(batchSize: number): Promise<FeedCard[]> {
+async function fetchFeedCards(batchSize: number): Promise<FeedCard[]> {
   const { data, error } = await supabase.functions.invoke<{ cards: FeedCard[] }>('get-feed', {
     body: { batchSize },
   });
   if (error) throw error;
   return data?.cards ?? [];
+}
+
+// Without Dig this is just the feed's own batch. Cards to dig into are an extra: if they can't be
+// loaded, the feed goes on without them.
+async function fetchNextBatch({ batchSize, deckPageIds }: NextBatchInput): Promise<FeedCard[]> {
+  if (!DIG_ENABLED) return fetchFeedCards(batchSize);
+  const [cards, digCards] = await Promise.all([
+    fetchFeedCards(batchSize),
+    fetchDigCards(deckPageIds, Math.round(batchSize / (DIG_CARD_INTERVAL - 1))).catch(() => []),
+  ]);
+  const digPageIds = new Set(digCards.map((card) => card.pageId));
+  const mixed = cards.filter((card) => !digPageIds.has(card.pageId));
+  digCards.forEach((card, i) => mixed.splice(DIG_FIRST_CARD_INDEX + i * DIG_CARD_INTERVAL, 0, card));
+  return mixed;
 }
 
 async function submitSwipe(
@@ -59,7 +81,7 @@ async function fetchArticleFromCache(pageId: number, lang: string) {
 // modeled as a mutation rather than a query so nothing ever serves a cached/stale batch.
 export function useFetchNextBatchMutation() {
   return useMutation({
-    mutationFn: (batchSize: number) => fetchNextBatch(batchSize),
+    mutationFn: fetchNextBatch,
   });
 }
 

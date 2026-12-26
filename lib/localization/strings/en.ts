@@ -58,6 +58,8 @@ export const en = {
     tryAnotherCta: 'Try another door',
     backCta: 'Back',
     savedToLikes: 'Saved to your likes',
+    doorsLoading: 'Looking for a way down…',
+    doorsError: 'The doors didn’t open. Tap to try again.',
     firstDoors: 'Where does it lead?',
     nextDoors: 'Deeper?',
     bottomTitle: 'You hit the bottom',

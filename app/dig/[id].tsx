@@ -1,22 +1,44 @@
-import { Redirect, useLocalSearchParams } from 'expo-router';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { DigJourney } from '@/components/dig/DigJourney';
 import { DIG_ENABLED } from '@/constants/dig';
 import { useFeedStore } from '@/lib/store/feed-store';
-import { useDigQuery } from '@/lib/supabase/queries/dig';
+import { useDigPathQuery } from '@/lib/supabase/queries/dig';
+import { useArticleCacheQuery } from '@/lib/supabase/queries/feed';
 
-// Opened from the feed only. The redirect covers a deep link, and store builds.
+// Opened from the feed; a deep link works too.
 export default function DigScreen() {
-  const { id, x, y } = useLocalSearchParams<{ id: string; x?: string; y?: string }>();
-  const start = useFeedStore((state) => state.deck.find((card) => card.pageId === Number(id)));
-  const { data: dig } = useDigQuery();
+  const params = useLocalSearchParams<{ id: string; from?: string; x?: string; y?: string }>();
+  const pageId = Number(params.id);
+  const isFromFeed = params.from === 'feed';
+  const router = useRouter();
+  const advanceFeed = useFeedStore((state) => state.advance);
+  const article = useArticleCacheQuery(pageId);
+  const doors = useDigPathQuery(pageId);
 
-  if (!DIG_ENABLED || !start || !dig) return <Redirect href="/" />;
+  // Dig is off, or this card can't be dug into: the article itself is the next best thing.
+  if (!DIG_ENABLED || (article.isError && !article.data)) return <Redirect href={`/card/${pageId}`} />;
+  if (!isFromFeed && (doors.isError || (doors.data && !doors.data.has(pageId)))) {
+    return <Redirect href={`/card/${pageId}`} />;
+  }
+  // From the feed the article is there already, and the hole opens without waiting for the doors.
+  if (!article.data || (!isFromFeed && !doors.data)) return null;
+
   return (
     <DigJourney
-      start={start}
-      doorsByArticle={dig.doorsByArticle}
-      origin={x && y ? { x: Number(x), y: Number(y) } : undefined}
+      start={{
+        pageId,
+        title: article.data.title,
+        extract: article.data.extract,
+        thumbnailUrl: article.data.thumbnail_url,
+        sourceUrl: article.data.source_url,
+      }}
+      doorsByArticle={doors.data}
+      onRetryDoors={doors.isError ? doors.refetch : undefined}
+      isLiked={isFromFeed}
+      onEntered={isFromFeed ? advanceFeed : undefined}
+      onLeave={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/feed'))}
+      origin={params.x && params.y ? { x: Number(params.x), y: Number(params.y) } : undefined}
     />
   );
 }

@@ -3,8 +3,12 @@
 // set the variable; the "preview" profile (test APK) does.
 export const DIG_ENABLED = __DEV__ || process.env.EXPO_PUBLIC_DIG_ENABLED === '1';
 
-// Put at the top of the feed, in this order: Strawberry, Transhumanism, Gallic Wars, Island.
-export const DIG_START_PAGE_IDS = [2455842, 30299, 143229, 14587];
+// One in this many feed cards can be dug into; the first one comes third.
+export const DIG_CARD_INTERVAL = 6;
+export const DIG_FIRST_CARD_INDEX = 2;
+
+// The doors of this many cards from the top are loaded ahead.
+export const DIG_PREFETCH_COUNT = 4;
 
 export const DIG_MAX_DEPTH = 3;
 

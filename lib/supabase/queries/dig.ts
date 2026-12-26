@@ -1,6 +1,6 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 
-import { DIG_ENABLED, DIG_START_PAGE_IDS } from '@/constants/dig';
+import { DIG_ENABLED } from '@/constants/dig';
 import { supabase } from '@/lib/supabase/client';
 import type { FeedCard } from '@/lib/supabase/queries/feed';
 
@@ -12,61 +12,65 @@ export interface DigDoor {
   article: DigArticle;
 }
 
-export interface DigData {
-  startCards: FeedCard[];
-  /** Three doors per article; articles without doors are missing. */
-  doorsByArticle: Map<number, DigDoor[]>;
+/** Three doors per article; articles without doors are missing. */
+export type DigDoors = Map<number, DigDoor[]>;
+
+async function fetchDigStarts(): Promise<Set<number>> {
+  const { data, error } = await supabase.from('dig_starts').select('article_pageid').eq('lang', 'en');
+  if (error) throw error;
+  return new Set(data.map((row) => row.article_pageid));
 }
 
-// All doors at once: the set is small and hand-checked, and going down never waits on the network.
-async function fetchDig(): Promise<DigData> {
-  const [doors, starts] = await Promise.all([
-    supabase
-      .from('dig_doors')
-      .select('article_pageid, hook, door:articles_cache!dig_doors_door_fkey(wikipedia_pageid, title, extract, thumbnail_url, source_url)')
-      .eq('lang', 'en')
-      .order('position'),
-    supabase.from('articles_cache').select('*').eq('lang', 'en').in('wikipedia_pageid', DIG_START_PAGE_IDS),
-  ]);
-  if (doors.error) throw doors.error;
-  if (starts.error) throw starts.error;
-
-  const doorsByArticle = new Map<number, DigDoor[]>();
-  for (const { article_pageid, hook, door } of doors.data) {
+async function fetchDigPath(pageId: number): Promise<DigDoors> {
+  const { data, error } = await supabase.rpc('get_dig_path', { p_pageid: pageId });
+  if (error) throw error;
+  const doors: DigDoors = new Map();
+  for (const row of data) {
     const article: DigArticle = {
-      pageId: door.wikipedia_pageid,
-      title: door.title,
-      extract: door.extract,
-      thumbnailUrl: door.thumbnail_url,
-      sourceUrl: door.source_url,
-    };
-    doorsByArticle.set(article_pageid, [...(doorsByArticle.get(article_pageid) ?? []), { hook, article }]);
-  }
-
-  const startCards = DIG_START_PAGE_IDS.flatMap((pageId) => {
-    const row = starts.data.find((r) => r.wikipedia_pageid === pageId);
-    if (!row) return [];
-    return {
-      pageId,
-      lang: row.lang,
+      pageId: row.door_pageid,
       title: row.title,
       extract: row.extract,
       thumbnailUrl: row.thumbnail_url,
       sourceUrl: row.source_url,
-      categoryId: row.categories[0],
     };
-  });
-
-  return { startCards, doorsByArticle };
+    doors.set(row.article_pageid, [...(doors.get(row.article_pageid) ?? []), { hook: row.hook, article }]);
+  }
+  return doors;
 }
 
-export function useDigQuery() {
-  return useQuery({
-    queryKey: ['dig'],
-    queryFn: fetchDig,
-    enabled: DIG_ENABLED,
-    staleTime: Infinity,
-    // The feed waits for this, so a failure must not hold it up for long.
-    retry: 1,
-  });
+/** Start cards the user has not swiped yet, the ones from their interests first. */
+export async function fetchDigCards(exclude: number[], limit: number): Promise<FeedCard[]> {
+  const { data, error } = await supabase.rpc('get_dig_cards', { p_exclude: exclude, p_limit: limit });
+  if (error) throw error;
+  return data.map((row) => ({
+    pageId: row.wikipedia_pageid,
+    lang: 'en',
+    title: row.title,
+    extract: row.extract,
+    thumbnailUrl: row.thumbnail_url,
+    sourceUrl: row.source_url,
+    categoryId: row.category_id,
+  }));
+}
+
+/** The cards that show the Dig row. */
+export function useDigStartsQuery() {
+  return useQuery({ queryKey: ['dig-starts'], queryFn: fetchDigStarts, enabled: DIG_ENABLED, staleTime: Infinity });
+}
+
+const digPathQuery = (pageId: number) => ({
+  queryKey: ['dig-path', pageId],
+  queryFn: () => fetchDigPath(pageId),
+  enabled: DIG_ENABLED,
+  staleTime: Infinity,
+});
+
+/** Every door below one card. */
+export function useDigPathQuery(pageId: number) {
+  return useQuery(digPathQuery(pageId));
+}
+
+/** Loads the doors of cards about to be on top, so falling in never waits for them. */
+export function usePrefetchDigPaths(pageIds: number[]) {
+  useQueries({ queries: pageIds.map(digPathQuery) });
 }

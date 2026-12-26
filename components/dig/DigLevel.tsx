@@ -18,8 +18,10 @@ import type { DigDoor } from '@/lib/supabase/queries/dig';
 
 interface DigLevelProps {
   path: DigStop[];
-  /** Empty at the bottom, or where the tunnel ends. */
-  doors: DigDoor[];
+  isLiked: boolean;
+  /** Empty at the bottom, or where the tunnel ends; missing while they load. */
+  doors?: DigDoor[];
+  onRetryDoors?: () => void;
   onOpenDoor: (door: DigDoor) => void;
   /** Open on the doors instead of the article: the user came back for another one. */
   startAtDoors: boolean;
@@ -30,7 +32,9 @@ interface DigLevelProps {
 
 export function DigLevel({
   path,
+  isLiked,
   doors,
+  onRetryDoors,
   onOpenDoor,
   startAtDoors,
   onBack,
@@ -45,7 +49,6 @@ export function DigLevel({
   const palette = DIG_PALETTES[Math.max(1, depth)];
   const text = { color: palette.text };
   const atBottom = depth === DIG_MAX_DEPTH;
-  const hasDoors = doors.length > 0;
 
   return (
     <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: palette.background }}>
@@ -64,7 +67,7 @@ export function DigLevel({
             <ArticleWindow uri={article.thumbnailUrl} depth={0} size={74} style={styles.startPicture} />
             <View style={{ flex: 1 }}>
               <Text style={[styles.startTitle, text]}>{article.title}</Text>
-              <Text style={[styles.startBody, text]}>{t('dig.savedToLikes')}</Text>
+              {isLiked ? <Text style={[styles.startBody, text]}>{t('dig.savedToLikes')}</Text> : null}
             </View>
           </View>
         ) : (
@@ -93,7 +96,11 @@ export function DigLevel({
           </>
         )}
 
-        {hasDoors ? (
+        {!doors ? (
+          <Text style={[styles.startBody, text, { marginHorizontal: 4, marginTop: 22 }]} onPress={onRetryDoors}>
+            {onRetryDoors ? t('dig.doorsError') : t('dig.doorsLoading')}
+          </Text>
+        ) : doors.length > 0 ? (
           <>
             <Text
               style={[styles.ask, text]}
@@ -117,7 +124,7 @@ export function DigLevel({
       </ScrollView>
 
       {/* Below the scroll view, not over it, so it never hides the article. */}
-      {hasDoors ? null : (
+      {!doors || doors.length > 0 ? null : (
         <View style={styles.actions}>
           <View style={styles.end}>
             <RabbitIcon size={56} />
