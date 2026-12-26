@@ -5,12 +5,12 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ArticleImage } from '@/components/card/ArticleImage';
+import { WikipediaCredit } from '@/components/card/WikipediaCredit';
 import { ArticleWindow } from '@/components/dig/ArticleWindow';
 import type { DigStop } from '@/components/dig/DigJourney';
 import { DigTopBar } from '@/components/dig/DigTopBar';
 import { DoorCard } from '@/components/dig/DoorCard';
 import { RabbitIcon } from '@/components/dig/RabbitIcon';
-import { WikipediaCredit } from '@/components/dig/WikipediaCredit';
 import { DIG_MAX_DEPTH, DIG_PALETTES, digColors } from '@/constants/dig';
 import { colors, fonts } from '@/constants/theme';
 import { t } from '@/lib/localization';
@@ -65,7 +65,6 @@ export function DigLevel({
             <View style={{ flex: 1 }}>
               <Text style={[styles.startTitle, text]}>{article.title}</Text>
               <Text style={[styles.startBody, text]}>{t('dig.savedToLikes')}</Text>
-              <WikipediaCredit sourceUrl={article.sourceUrl} color={palette.text} />
             </View>
           </View>
         ) : (

@@ -1,5 +1,5 @@
 import { StatusBar } from 'expo-status-bar';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -7,9 +7,9 @@ import { ArticleWindow } from '@/components/dig/ArticleWindow';
 import { DigBackButton } from '@/components/dig/DigBackButton';
 import type { DigStop } from '@/components/dig/DigJourney';
 import { RabbitIcon } from '@/components/dig/RabbitIcon';
-import { WikipediaCredit } from '@/components/dig/WikipediaCredit';
 import { digColors } from '@/constants/dig';
 import { colors, fonts } from '@/constants/theme';
+import { WIKIPEDIA_LICENSE_NAME, WIKIPEDIA_LICENSE_URL } from '@/constants/wikipedia-license';
 import { t } from '@/lib/localization';
 
 const STEP_KEYS = ['one', 'two', 'three'];
@@ -45,13 +45,21 @@ export function DigTrail({ path, onLeave }: DigTrailProps) {
             <View key={article.pageId} style={[styles.stop, { backgroundColor: digColors.trailStops[depth] }]}>
               <ArticleWindow uri={article.thumbnailUrl} depth={depth} size={56} style={styles.picture} />
               <View style={{ flex: 1 }}>
-                <Text style={styles.stopTitle}>{article.title}</Text>
+                <Text
+                  style={styles.stopTitle}
+                  accessibilityRole="link"
+                  onPress={() => Linking.openURL(article.sourceUrl)}
+                >
+                  {article.title}
+                </Text>
                 {hook ? <Text style={styles.stopHook}>{hook}</Text> : null}
-                <WikipediaCredit sourceUrl={article.sourceUrl} color="#ffffff" />
               </View>
             </View>
           ))}
           <View style={styles.footer}>
+            <Text style={styles.credit} onPress={() => Linking.openURL(WIKIPEDIA_LICENSE_URL)}>
+              {t('feed.card.attributionCta')} · {WIKIPEDIA_LICENSE_NAME}
+            </Text>
             <Text style={{ fontFamily: fonts.serif, fontSize: 14, color: '#fff' }}>rabbit hole</Text>
           </View>
         </Animated.View>
@@ -73,7 +81,8 @@ const styles = StyleSheet.create({
   picture: { width: 56, height: 56, borderRadius: 14 },
   stopTitle: { fontFamily: fonts.serif, fontSize: 18, color: '#fff' },
   stopHook: { fontFamily: fonts.sans, fontSize: 13.5, lineHeight: 18, marginVertical: 2, color: '#fff' },
-  footer: { alignItems: 'flex-end', paddingHorizontal: 18, paddingVertical: 13, backgroundColor: digColors.trailFooter },
+  credit: { flex: 1, fontFamily: fonts.sans, fontSize: 12, color: '#fff' },
+  footer: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingVertical: 13, backgroundColor: digColors.trailFooter },
   button: {
     minHeight: 52,
     marginTop: 14,

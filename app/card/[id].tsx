@@ -3,11 +3,11 @@ import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ArticleImage } from '@/components/card/ArticleImage';
+import { WikipediaCredit } from '@/components/card/WikipediaCredit';
 import { getCategoryColor } from '@/constants/category-colors';
 import { Ionicons } from '@/constants/icons';
 import { INTEREST_CATEGORIES } from '@/constants/interest-categories';
 import { colors, fonts } from '@/constants/theme';
-import { WIKIPEDIA_LICENSE_NAME, WIKIPEDIA_LICENSE_URL } from '@/constants/wikipedia-license';
 import { t } from '@/lib/localization';
 import { useArticleCacheQuery } from '@/lib/supabase/queries/feed';
 
@@ -101,11 +101,9 @@ export default function ArticleReader() {
             </Text>
           </Pressable>
 
-          <Pressable onPress={() => Linking.openURL(WIKIPEDIA_LICENSE_URL)}>
-            <Text style={{ fontFamily: fonts.sans, fontSize: 11.5, color: colors.inkFaint, textAlign: 'center' }}>
-              Text available under {WIKIPEDIA_LICENSE_NAME} · {t('feed.card.attributionCta')}
-            </Text>
-          </Pressable>
+          <View style={{ alignItems: 'center' }}>
+            <WikipediaCredit sourceUrl={article.source_url} />
+          </View>
         </ScrollView>
       )}
     </View>

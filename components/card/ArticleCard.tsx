@@ -101,20 +101,14 @@ export function ArticleCard({ card, onDig }: ArticleCardProps) {
         <Pressable
           onPress={() => Linking.openURL(card.sourceUrl)}
           style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 6,
             paddingTop: 10,
             marginTop: 8,
             borderTopWidth: 1,
             borderTopColor: colors.neutralWash,
           }}
         >
-          <Text style={{ fontFamily: fonts.sans, fontSize: 11, color: colors.inkFaint }}>
-            {t('feed.card.attributionCta')}
-          </Text>
           <Text style={{ fontFamily: fonts.sansSemiBold, fontSize: 11, color: colors.accent }}>
-            Wikipedia ↗ · {WIKIPEDIA_LICENSE_NAME}
+            {t('feed.card.attributionCta')} ↗ · {WIKIPEDIA_LICENSE_NAME}
           </Text>
         </Pressable>
       </View>

@@ -6,17 +6,14 @@ import { t } from '@/lib/localization';
 
 interface WikipediaCreditProps {
   sourceUrl: string;
-  /** Text colour on a dark background. Without it, the colours of the feed card. */
-  color?: string;
 }
 
-export function WikipediaCredit({ sourceUrl, color }: WikipediaCreditProps) {
-  const link = { fontFamily: fonts.sansSemiBold, color: color ?? colors.accent };
+export function WikipediaCredit({ sourceUrl }: WikipediaCreditProps) {
+  const link = { fontFamily: fonts.sansSemiBold, color: colors.accent };
   return (
-    <Text style={{ fontFamily: fonts.sans, fontSize: 11.5, lineHeight: 18, color: color ?? colors.inkFaint }}>
-      {t('feed.card.attributionCta')}{'  '}
+    <Text style={{ fontFamily: fonts.sans, fontSize: 11.5, lineHeight: 18, color: colors.inkFaint }}>
       <Text style={link} accessibilityRole="link" onPress={() => Linking.openURL(sourceUrl)}>
-        Wikipedia ↗
+        {t('feed.card.attributionCta')} ↗
       </Text>
       {' · '}
       <Text style={link} accessibilityRole="link" onPress={() => Linking.openURL(WIKIPEDIA_LICENSE_URL)}>
