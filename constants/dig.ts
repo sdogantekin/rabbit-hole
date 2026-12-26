@@ -4,7 +4,7 @@
 export const DIG_ENABLED = __DEV__ || process.env.EXPO_PUBLIC_DIG_ENABLED === '1';
 
 // One in this many feed cards can be dug into; the first one comes third.
-export const DIG_CARD_INTERVAL = 6;
+export const DIG_CARD_INTERVAL = 4;
 export const DIG_FIRST_CARD_INDEX = 2;
 
 // The doors of this many cards from the top are loaded ahead.
