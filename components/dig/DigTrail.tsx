@@ -14,12 +14,14 @@ import { useShareTrail } from '@/lib/use-share-trail';
 interface DigTrailProps {
   path: DigStop[];
   onLeave: () => void;
+  /** The share sheet was open; whether anything was sent is unknown. */
+  onShared: () => void;
 }
 
 // The whole way down, to share or to leave for the feed.
-export function DigTrail({ path, onLeave }: DigTrailProps) {
+export function DigTrail({ path, onLeave, onShared }: DigTrailProps) {
   const insets = useSafeAreaInsets();
-  const { start, photos, sharePicture, fail, isSharing, hasFailed } = useShareTrail(path);
+  const { start, photos, sharePicture, fail, isSharing, hasFailed } = useShareTrail(path, onShared);
 
   return (
     <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: colors.appBackground }}>

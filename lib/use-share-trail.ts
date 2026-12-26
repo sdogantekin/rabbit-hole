@@ -9,7 +9,7 @@ import { digPhotosQuery, type DigPhoto } from '@/lib/supabase/queries/dig';
 
 // Sharing takes two steps: with `photos` set, the page draws the picture, and its file goes to
 // `sharePicture`. The link carries only the start article's number.
-export function useShareTrail(path: DigStop[]) {
+export function useShareTrail(path: DigStop[], onShared: () => void) {
   const queryClient = useQueryClient();
   const [photos, setPhotos] = useState<Map<number, DigPhoto> | null>(null);
   const [isSharing, setIsSharing] = useState(false);
@@ -36,7 +36,10 @@ export function useShareTrail(path: DigStop[]) {
 
   const sharePicture = (uri: string) => {
     const message = `${t('dig.shareMessage', { from: from.title, to: to.title })} ${DIG_LINK_BASE}?id=${from.pageId}`;
-    Share.open({ url: uri, type: 'image/jpeg', message, failOnCancel: false }).then(finish, fail);
+    Share.open({ url: uri, type: 'image/jpeg', message, failOnCancel: false }).then(() => {
+      onShared();
+      finish();
+    }, fail);
   };
 
   return { start, photos, sharePicture, fail, isSharing, hasFailed };

@@ -13,7 +13,8 @@ import { useArticleCacheQuery } from '@/lib/supabase/queries/feed';
 export default function DigScreen() {
   const params = useLocalSearchParams<{ id: string; from?: string; x?: string; y?: string }>();
   const pageId = Number(params.id);
-  const isFromFeed = params.from === 'feed';
+  const source = params.from === 'row' || params.from === 'pull' ? params.from : 'link';
+  const isFromFeed = source !== 'link';
   const router = useRouter();
   const session = useAuthStore((s) => s.session);
   const isInitializing = useAuthStore((s) => s.isInitializing);
@@ -55,6 +56,7 @@ export default function DigScreen() {
       }}
       doorsByArticle={doors.data}
       onRetryDoors={doors.isError ? doors.refetch : undefined}
+      source={source}
       isLiked={isFromFeed}
       onEntered={isFromFeed ? advanceFeed : undefined}
       onLeave={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/feed'))}

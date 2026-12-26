@@ -107,8 +107,19 @@ Directly comparable apps already exist: **WikiTok**, **WikiUp**, and **WikiScrol
   signals disabled (`firebase.json`, `blockedPermissions` in `app.config.ts`). Collection is **on by default**,
   matching the existing `profiles.analytics_opt_in` column's own `?? true` convention (an
   opt-out design, not opt-in) — an explicit opt-out is honored once the profile loads (see
-  `lib/analytics`/`components/app-shell/AnalyticsConsentSync.tsx`). Events instrumented so
-  far: `swipe`, `quiz_completed`, `login`, `logout`, `interests_saved`, `account_deleted`.
+  `lib/analytics`/`components/app-shell/AnalyticsConsentSync.tsx`). Checked
+  2026-12-26 against §7's "minimal collection": events carry no article title or number and no
+  user details, and the opt-out above covers all of them. Every event in the code:
+  - `onboarding_started`, `logout`, `account_deleted`, `quiz_shared` (no fields)
+  - `login`: method (guest, google)
+  - `interests_saved`: count
+  - `swipe`: direction, category_id, had_dig (the card could be dug into), via_dig (the like came
+    from digging)
+  - `quiz_completed`: score, total_questions, xp_awarded, shared (someone else's quiz)
+  - `dig_opened`: source (row, pull, link)
+  - `dig_door_opened`: depth (1-3), position (1-3)
+  - `dig_finished`: depth (0-3, the deepest step reached), reason (bottom, dead_end, finish, back),
+    shared (the share sheet was open, not that anything was sent). Once per dig, on leaving it
 - Exact free-tier swipe/quiz limits for the eventual premium tier
 - Whether Google/Apple sign-in or email-first is the v1 default
 - Success metric baselines (can't be set until there's usage data; don't publish a target number before then)

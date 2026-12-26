@@ -29,6 +29,9 @@ interface SubmitSwipeInput {
   lang?: string;
   direction: 'like' | 'skip';
   categoryId: string;
+  /** For analytics only: the card could be dug into, and the like came from digging. */
+  hadDig: boolean;
+  viaDig: boolean;
 }
 
 async function fetchFeedCards(batchSize: number): Promise<FeedCard[]> {
@@ -54,13 +57,13 @@ async function fetchNextBatch({ batchSize, deckPageIds }: NextBatchInput): Promi
 }
 
 async function submitSwipe(
-  input: SubmitSwipeInput,
+  { pageId, lang, direction, categoryId }: SubmitSwipeInput,
 ): Promise<{ newlyEarnedBadges: string[]; newLevel: number | null }> {
   const { data, error } = await supabase.functions.invoke<{
     newlyEarnedBadges: string[];
     newLevel: number | null;
   }>('score-swipe', {
-    body: { ...input, timezone: getLocalTimezone() },
+    body: { pageId, lang, direction, categoryId, timezone: getLocalTimezone() },
   });
   if (error) throw error;
   return { newlyEarnedBadges: data?.newlyEarnedBadges ?? [], newLevel: data?.newLevel ?? null };
@@ -97,7 +100,12 @@ export function useSubmitSwipeMutation(userId: string | undefined) {
   return useMutation({
     mutationFn: (input: SubmitSwipeInput) => submitSwipe(input),
     onSuccess: ({ newlyEarnedBadges, newLevel }, variables) => {
-      trackEvent('swipe', { direction: variables.direction, category_id: variables.categoryId });
+      trackEvent('swipe', {
+        direction: variables.direction,
+        category_id: variables.categoryId,
+        had_dig: variables.hadDig,
+        via_dig: variables.viaDig,
+      });
       queryClient.invalidateQueries({ queryKey: ['profile', userId] });
       queryClient.invalidateQueries({ queryKey: ['earned-badges', userId] });
       queryClient.invalidateQueries({ queryKey: ['user-interest-weights', userId] });

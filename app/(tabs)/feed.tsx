@@ -125,7 +125,14 @@ export default function Feed() {
   const handleSwipe = (card: FeedCard, direction: 'like' | 'skip') => {
     // Fire-and-continue: the deck advances immediately regardless of network speed
     // (requirements.md §7's smoothness target), not after the swipe round-trip completes.
-    submitSwipe.mutate({ pageId: card.pageId, lang: card.lang, direction, categoryId: card.categoryId });
+    submitSwipe.mutate({
+      pageId: card.pageId,
+      lang: card.lang,
+      direction,
+      categoryId: card.categoryId,
+      hadDig: canDig(card),
+      viaDig: false,
+    });
     hints.markSwiped();
     setIsButtonSwipePending(false);
     advance();
@@ -133,9 +140,17 @@ export default function Feed() {
 
   // Digging counts as a like. The dig screen moves the deck on once it covers the feed.
   const handleDig = (card: FeedCard, origin?: DigOrigin) => {
-    submitSwipe.mutate({ pageId: card.pageId, lang: card.lang, direction: 'like', categoryId: card.categoryId });
+    submitSwipe.mutate({
+      pageId: card.pageId,
+      lang: card.lang,
+      direction: 'like',
+      categoryId: card.categoryId,
+      hadDig: true,
+      viaDig: true,
+    });
     hints.markSwiped();
-    router.push({ pathname: '/dig/[id]', params: { id: card.pageId, from: 'feed', ...origin } });
+    // Only the row knows where on screen it was pressed; pulling the card down has no such point.
+    router.push({ pathname: '/dig/[id]', params: { id: card.pageId, from: origin ? 'row' : 'pull', ...origin } });
   };
 
   const handleTapCard = (card: FeedCard) => {
