@@ -94,7 +94,6 @@ const styles = {
     fontFamily: fonts.sansBold,
     fontSize: 12,
     color: colors.inkSecondary,
-    textTransform: 'uppercase' as const,
     letterSpacing: 0.4,
   },
   prompt: { fontFamily: fonts.serif, fontSize: 19, lineHeight: 26, color: colors.ink },

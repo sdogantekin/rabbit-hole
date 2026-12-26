@@ -95,7 +95,7 @@ export const en = {
     loading: 'Building your quiz…',
     loadError: "Couldn't generate a quiz right now.",
     retryCta: 'Try again',
-    questionCounter: 'Question {{current}} of {{total}}',
+    questionCounter: 'QUESTION {{current}} OF {{total}}',
     nextCta: 'Next question',
     seeResultsCta: 'See results',
     submitting: 'Scoring your quiz…',
