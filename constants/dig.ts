@@ -1,6 +1,6 @@
 // Dig: from a card, down through one of three related articles ("doors"), at most three levels.
-// Development builds only. Store builds use the "production" profile in eas.json, which doesn't
-// set the variable; the "preview" profile (test APK) does.
+// On in development and in the builds whose profile in eas.json sets the variable: "preview" (test
+// APK) and "production" (store).
 export const DIG_ENABLED = __DEV__ || process.env.EXPO_PUBLIC_DIG_ENABLED === '1';
 
 // One in this many feed cards can be dug into; the first one comes third.
