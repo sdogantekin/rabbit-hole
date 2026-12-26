@@ -3,27 +3,25 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 interface HintsState {
+  /** The user swiped, pressed a button or dug once, so the swipe hint is done. */
   hasSwiped: boolean;
-  /** The user acted on a card that explained Dig. */
-  hasSeenDig: boolean;
-  /** False until the saved values are read, so a hint never flashes up again. */
+  /** False until the saved value is read, so the hint never flashes up again. */
   isLoaded: boolean;
-  markSwiped: (sawDig: boolean) => void;
+  markSwiped: () => void;
 }
 
-// Which first-use hints the user is done with. Kept on the device only, never sent anywhere.
+// Kept on the device only, never sent anywhere.
 export const useHintsStore = create<HintsState>()(
   persist(
     (set) => ({
       hasSwiped: false,
-      hasSeenDig: false,
       isLoaded: false,
-      markSwiped: (sawDig) => set((state) => ({ hasSwiped: true, hasSeenDig: state.hasSeenDig || sawDig })),
+      markSwiped: () => set({ hasSwiped: true }),
     }),
     {
       name: 'hints-store',
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ hasSwiped, hasSeenDig }) => ({ hasSwiped, hasSeenDig }),
+      partialize: ({ hasSwiped }) => ({ hasSwiped }),
       onRehydrateStorage: () => () => useHintsStore.setState({ isLoaded: true }),
     },
   ),

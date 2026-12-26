@@ -13,6 +13,7 @@ import Animated, {
 
 import { ArticleCard } from '@/components/card/ArticleCard';
 import { ArticleCardPeek } from '@/components/card/ArticleCardPeek';
+import type { DigOrigin } from '@/components/dig/DigRow';
 import { SwipeHint } from '@/components/swipe-deck/SwipeHint';
 import { DIG_PALETTES } from '@/constants/dig';
 import { colors, fonts } from '@/constants/theme';
@@ -37,8 +38,6 @@ export interface SwipeDeckHandle {
   // Drives the same fling-away animation as the swipe gesture, for the on-screen Like/Skip
   // buttons (requirements.md §7/§9's tap-target alternative) — a no-op if the deck is empty.
   swipeTop: (direction: SwipeDirection) => void;
-  /** Same as pulling the top card down, for the on-screen Dig button. */
-  digTop: () => void;
 }
 
 interface SwipeDeckProps {
@@ -47,7 +46,7 @@ interface SwipeDeckProps {
   onTapCard: (card: FeedCard) => void;
   showHint: boolean;
   canDig: (card: FeedCard) => boolean;
-  onDig: (card: FeedCard) => void;
+  onDig: (card: FeedCard, origin?: DigOrigin) => void;
 }
 
 // Fully controlled: takes the current windowed batch of cards and reports swipes/taps up.
@@ -61,7 +60,6 @@ export const SwipeDeck = forwardRef<SwipeDeckHandle, SwipeDeckProps>(function Sw
 
   useImperativeHandle(ref, () => ({
     swipeTop: (direction) => topCardRef.current?.swipeAway(direction),
-    digTop: () => topCardRef.current?.dig(),
   }));
 
   return (
@@ -103,7 +101,6 @@ export const SwipeDeck = forwardRef<SwipeDeckHandle, SwipeDeckProps>(function Sw
 
 interface DeckCardHandle {
   swipeAway: (direction: SwipeDirection) => void;
-  dig: () => void;
 }
 
 interface DeckCardProps {
@@ -112,7 +109,7 @@ interface DeckCardProps {
   onTapCard: (card: FeedCard) => void;
   showHint: boolean;
   canDig: boolean;
-  onDig: (card: FeedCard) => void;
+  onDig: (card: FeedCard, origin?: DigOrigin) => void;
 }
 
 const DeckCard = forwardRef<DeckCardHandle, DeckCardProps>(function DeckCard(
@@ -145,10 +142,10 @@ const DeckCard = forwardRef<DeckCardHandle, DeckCardProps>(function DeckCard(
   );
 
   // The card stays where it was let go: the hole opens over it.
-  const dig = useCallback(() => {
+  const dig = useCallback((origin?: DigOrigin) => {
     if (isLeaving.value) return;
     isLeaving.value = true;
-    onDig(card);
+    onDig(card, origin);
   }, [isLeaving, onDig, card]);
 
   // Reports the swipe as soon as the card is off-screen. Reporting it earlier would advance the
@@ -161,7 +158,7 @@ const DeckCard = forwardRef<DeckCardHandle, DeckCardProps>(function DeckCard(
     },
   );
 
-  useImperativeHandle(ref, () => ({ swipeAway, dig }), [swipeAway, dig]);
+  useImperativeHandle(ref, () => ({ swipeAway }), [swipeAway]);
 
   const panGesture = Gesture.Pan()
     .onUpdate((event) => {
@@ -222,13 +219,13 @@ const DeckCard = forwardRef<DeckCardHandle, DeckCardProps>(function DeckCard(
     opacity: interpolate(digPull.value, [0, 90], [0, 1], Extrapolation.CLAMP),
   }));
   const hintOpacityStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(Math.max(Math.abs(translateX.value), digPull.value), [0, 40], [1, 0], Extrapolation.CLAMP),
+    opacity: interpolate(Math.max(Math.abs(translateX.value), Math.abs(translateY.value)), [0, 20], [1, 0], Extrapolation.CLAMP),
   }));
 
   return (
     <GestureDetector gesture={gesture}>
       <Animated.View style={[StyleSheet.absoluteFill, cardAnimatedStyle]}>
-        <ArticleCard card={card} />
+        <ArticleCard card={card} onDig={canDig ? dig : undefined} />
         <Animated.View style={[styles.stamp, styles.likeStamp, likeStampStyle]}>
           <Text style={[styles.stampText, { color: colors.accentStrong, borderColor: colors.accentStrong }]}>
             {t('feed.stamps.like')}
@@ -245,8 +242,8 @@ const DeckCard = forwardRef<DeckCardHandle, DeckCardProps>(function DeckCard(
           </Animated.View>
         ) : null}
         {showHint ? (
-          <Animated.View style={[StyleSheet.absoluteFill, hintOpacityStyle]} pointerEvents="none">
-            <SwipeHint canDig={canDig} />
+          <Animated.View style={[styles.hint, hintOpacityStyle]} pointerEvents="none">
+            <SwipeHint />
           </Animated.View>
         ) : null}
       </Animated.View>
@@ -275,6 +272,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#ffffff',
     overflow: 'hidden',
   },
+  // Over the picture, which takes this share of the card (ArticleCard).
+  hint: { position: 'absolute', top: 0, left: 0, right: 0, height: '46%' },
   digLabel: {
     position: 'absolute',
     top: '53%',

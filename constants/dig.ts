@@ -25,6 +25,9 @@ export const DIG_PALETTES: readonly DigPalette[] = [
 
 export const digColors = {
   paper: '#fcf3ed',
+  row: '#fbe5d6',
+  rowTitle: '#3d1a10',
+  rowText: '#8c3c1e',
   doorTitle: '#2f6a4a',
   oddDoorTitle: '#a4441f',
   trailHeader: '#bdc9b7',

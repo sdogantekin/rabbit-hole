@@ -10,6 +10,8 @@ import { t } from '@/lib/localization';
 
 const PRIVACY_POLICY_URL = 'https://sdogantekin.github.io/rabbit-hole/privacy-policy.html';
 const TERMS_OF_SERVICE_URL = 'https://sdogantekin.github.io/rabbit-hole/terms-of-service.html';
+const RABBIT_ICON_URL = 'https://game-icons.net/1x1/delapouite/rabbit.html';
+const RABBIT_LICENSE_URL = 'https://creativecommons.org/licenses/by/3.0/';
 const SUPPORT_URL = 'https://sdogantekin.github.io/rabbit-hole/support.html';
 
 export default function About() {
@@ -49,6 +51,22 @@ export default function About() {
           <Pressable onPress={() => Linking.openURL(WIKIPEDIA_LICENSE_URL)}>
             <Text style={styles.link}>{WIKIPEDIA_LICENSE_NAME} ↗</Text>
           </Pressable>
+        </View>
+
+        <View style={{ gap: 8 }}>
+          <Text style={styles.sectionTitle}>{t('about.creditsTitle')}</Text>
+          {/* Small enough for one line. */}
+          <Text style={[styles.body, { fontSize: 11 }]}>
+            {t('about.rabbitCredit')}
+            <Text style={styles.creditLink} onPress={() => Linking.openURL(RABBIT_ICON_URL)}>
+              game-icons.net
+            </Text>
+            {', '}
+            <Text style={styles.creditLink} onPress={() => Linking.openURL(RABBIT_LICENSE_URL)}>
+              CC BY 3.0
+            </Text>
+            {t('about.rabbitCreditModified')}
+          </Text>
         </View>
 
         <View style={{ gap: 8 }}>
@@ -99,5 +117,6 @@ function InfoRow({ label, value, showBorder }: InfoRowProps) {
 const styles = {
   sectionTitle: { fontFamily: fonts.sansBold, fontSize: 13, color: colors.ink },
   body: { fontFamily: fonts.sans, fontSize: 13.5, lineHeight: 20, color: colors.inkSecondary },
+  creditLink: { fontFamily: fonts.sansSemiBold, color: colors.accentStrong },
   link: { fontFamily: fonts.sansSemiBold, fontSize: 14, color: colors.accentStrong },
 };

@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 
 import { ArticleImage } from '@/components/card/ArticleImage';
+import { DigRow, type DigOrigin } from '@/components/dig/DigRow';
 import { getCategoryColor } from '@/constants/category-colors';
 import { Ionicons } from '@/constants/icons';
 import { INTEREST_CATEGORIES } from '@/constants/interest-categories';
@@ -9,11 +11,18 @@ import { WIKIPEDIA_LICENSE_NAME } from '@/constants/wikipedia-license';
 import { t } from '@/lib/localization';
 import type { FeedCard } from '@/lib/supabase/queries/feed';
 
+const EXTRACT_LINE_HEIGHT = 20;
+const MAX_EXTRACT_LINES = 4;
+
 interface ArticleCardProps {
   card: FeedCard;
+  /** Left out when the card has no doors; the Dig row is then not shown. */
+  onDig?: (origin: DigOrigin) => void;
 }
 
-export function ArticleCard({ card }: ArticleCardProps) {
+export function ArticleCard({ card, onDig }: ArticleCardProps) {
+  // The extract gives way when a long title, the Dig row or a small screen leaves less room.
+  const [extractLines, setExtractLines] = useState(MAX_EXTRACT_LINES);
   const category = INTEREST_CATEGORIES.find((c) => c.id === card.categoryId);
   const accentColor = getCategoryColor(card.categoryId);
 
@@ -69,12 +78,27 @@ export function ArticleCard({ card }: ArticleCardProps) {
         >
           {card.title}
         </Text>
-        <Text
-          style={{ fontFamily: fonts.sans, fontSize: 13.5, lineHeight: 20, color: colors.inkSecondary, flex: 1 }}
-          numberOfLines={4}
+        <View
+          style={{ flex: 1, overflow: 'hidden' }}
+          onLayout={({ nativeEvent }) => {
+            const lines = Math.floor(nativeEvent.layout.height / EXTRACT_LINE_HEIGHT);
+            setExtractLines(Math.min(MAX_EXTRACT_LINES, Math.max(1, lines)));
+          }}
         >
-          {card.extract}
-        </Text>
+          <Text
+            style={{
+              fontFamily: fonts.sans,
+              fontSize: 13.5,
+              lineHeight: EXTRACT_LINE_HEIGHT,
+              color: colors.inkSecondary,
+            }}
+            numberOfLines={extractLines}
+          >
+            {card.extract}
+          </Text>
+        </View>
+
+        {onDig ? <DigRow onPress={onDig} /> : null}
 
         <Pressable
           onPress={() => Linking.openURL(card.sourceUrl)}

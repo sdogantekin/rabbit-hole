@@ -1,8 +1,9 @@
 import { useEffect, useEffectEvent } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Polygon } from 'react-native-svg';
 
+import type { DigOrigin } from '@/components/dig/DigRow';
 import { RabbitIcon } from '@/components/dig/RabbitIcon';
 import { DIG_PALETTES, heptagon } from '@/constants/dig';
 
@@ -15,13 +16,18 @@ const holeEasing = Easing.bezierFn(0.55, 0, 0.6, 1);
 interface DigFallProps {
   /** Depth the user falls to; sets the colours. */
   depth: number;
+  /** Where the hole starts; it moves to the middle as it grows. */
+  origin?: DigOrigin;
   onCovered: () => void;
   onDone: () => void;
 }
 
 // A hole opens over the screen and the rabbit drops into it. Skipped with reduced motion.
-export function DigFall({ depth, onCovered, onDone }: DigFallProps) {
+export function DigFall({ depth, origin, onCovered, onDone }: DigFallProps) {
   const reducedMotion = useReducedMotion();
+  const { width, height } = useWindowDimensions();
+  const offsetX = origin ? origin.x - width / 2 : 0;
+  const offsetY = origin ? origin.y - height / 2 : 0;
   const progress = useSharedValue(0);
   const covered = useEffectEvent(onCovered);
   const done = useEffectEvent(onDone);
@@ -42,7 +48,12 @@ export function DigFall({ depth, onCovered, onDone }: DigFallProps) {
     const leaving = holeEasing(Math.max(0, (p - 0.72) / 0.28));
     return {
       opacity: 1 - leaving,
-      transform: [{ scale: opening * 3.2 + leaving * 1.4 }, { rotate: `${(opening - 1) * 25}deg` }],
+      transform: [
+        { translateX: offsetX * (1 - opening) },
+        { translateY: offsetY * (1 - opening) },
+        { scale: opening * 3.2 + leaving * 1.4 },
+        { rotate: `${(opening - 1) * 25}deg` },
+      ],
     };
   });
   const rabbitStyle = useAnimatedStyle(() => {

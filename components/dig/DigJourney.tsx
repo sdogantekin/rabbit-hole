@@ -4,6 +4,7 @@ import { BackHandler, View } from 'react-native';
 
 import { DigFall } from '@/components/dig/DigFall';
 import { DigLevel } from '@/components/dig/DigLevel';
+import type { DigOrigin } from '@/components/dig/DigRow';
 import { DigTrail } from '@/components/dig/DigTrail';
 import { DIG_MAX_DEPTH } from '@/constants/dig';
 import { useFeedStore } from '@/lib/store/feed-store';
@@ -19,9 +20,11 @@ export interface DigStop {
 interface DigJourneyProps {
   start: FeedCard;
   doorsByArticle: Map<number, DigDoor[]>;
+  /** Where the first hole opens; the middle of the screen when left out. */
+  origin?: DigOrigin;
 }
 
-export function DigJourney({ start, doorsByArticle }: DigJourneyProps) {
+export function DigJourney({ start, doorsByArticle, origin }: DigJourneyProps) {
   const router = useRouter();
   const advanceFeed = useFeedStore((state) => state.advance);
   const [path, setPath] = useState<DigStop[]>([{ article: start }]);
@@ -52,12 +55,11 @@ export function DigJourney({ start, doorsByArticle }: DigJourneyProps) {
     setIsFalling(true);
   };
 
-  // One page back: from the trail to the last article, from an article to the one before it, from
-  // the first doors to the feed. The like and the feed's next card were settled on the way in.
+  // One page back: from an article to the one before it, from the first doors and the trail to the
+  // feed. The like and the feed's next card were settled on the way in.
   const goBack = () => {
     if (isFalling) return;
-    if (view === 'trail') setView('level');
-    else if (depth > 0) setPath(path.slice(0, -1));
+    if (view === 'level' && depth > 0) setPath(path.slice(0, -1));
     else router.back();
     setStartAtDoors(false);
   };
@@ -89,9 +91,10 @@ export function DigJourney({ start, doorsByArticle }: DigJourneyProps) {
           onSeeTrail={() => setView('trail')}
         />
       ) : null}
-      {view === 'trail' ? <DigTrail path={path} onLeave={() => router.back()} /> : null}
+      {view === 'trail' ? <DigTrail path={path} onLeave={goBack} /> : null}
       {isFalling ? (
         <DigFall
+          origin={depth === 0 && !nextStop ? origin : undefined}
           depth={Math.max(1, nextStop ? depth + 1 : depth)}
           onCovered={handleCovered}
           onDone={() => setIsFalling(false)}

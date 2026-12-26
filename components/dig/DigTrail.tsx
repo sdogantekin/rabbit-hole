@@ -4,6 +4,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ArticleWindow } from '@/components/dig/ArticleWindow';
+import { DigBackButton } from '@/components/dig/DigBackButton';
 import type { DigStop } from '@/components/dig/DigJourney';
 import { RabbitIcon } from '@/components/dig/RabbitIcon';
 import { WikipediaCredit } from '@/components/dig/WikipediaCredit';
@@ -26,7 +27,10 @@ export function DigTrail({ path, onLeave }: DigTrailProps) {
   return (
     <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: colors.appBackground }}>
       <StatusBar style="dark" />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 22, paddingBottom: 22 + insets.bottom }}>
+      <View style={{ paddingHorizontal: 10, paddingVertical: 8 }}>
+        <DigBackButton color={colors.ink} onPress={onLeave} />
+      </View>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 4, paddingBottom: 22 + insets.bottom }}>
         <Animated.View entering={FadeInDown.duration(500)} style={styles.poster}>
           <View style={styles.header}>
             <Text style={styles.title}>
@@ -54,7 +58,6 @@ export function DigTrail({ path, onLeave }: DigTrailProps) {
         <Pressable onPress={onLeave} accessibilityRole="button" style={styles.button}>
           <Text style={{ fontFamily: fonts.sansBold, fontSize: 15, color: '#fff' }}>{t('dig.backToFeedCta')}</Text>
         </Pressable>
-        <Text style={styles.rabbitCredit}>{t('dig.rabbitCredit')}</Text>
       </ScrollView>
     </View>
   );
@@ -79,5 +82,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.ink,
   },
-  rabbitCredit: { fontFamily: fonts.sans, fontSize: 11.5, marginTop: 14, textAlign: 'center', color: colors.inkMuted },
 });
