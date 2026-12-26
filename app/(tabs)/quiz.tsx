@@ -11,6 +11,8 @@ import { QuizSummaryCard } from '@/components/quiz/QuizSummaryCard';
 import { MIN_LIKES_TO_UNLOCK_QUIZ, RECENT_QUIZZES_COUNT } from '@/constants/quiz';
 import { colors, fonts } from '@/constants/theme';
 import { t } from '@/lib/localization';
+import { requestReviewSoon } from '@/lib/review';
+import { isGoodQuizResult } from '@/lib/review-rules';
 import { useAuthStore } from '@/lib/store/auth-store';
 import { useQuizStore } from '@/lib/store/quiz-store';
 import { useMyQuizzesQuery } from '@/lib/supabase/queries/my-quizzes';
@@ -88,6 +90,11 @@ export default function Quiz() {
       },
       { onSuccess: (data) => finish(data) },
     );
+  };
+
+  const handleDone = () => {
+    if (result && isGoodQuizResult(result)) requestReviewSoon();
+    reset();
   };
 
   const handleShare = () => {
@@ -199,7 +206,7 @@ export default function Quiz() {
           score={result.score}
           totalQuestions={result.totalQuestions}
           xpAwarded={result.xpAwarded}
-          onDone={reset}
+          onDone={handleDone}
           secondaryAction={{
             label: isSharing ? t('quiz.sharing') : t('quiz.shareCta'),
             onPress: handleShare,

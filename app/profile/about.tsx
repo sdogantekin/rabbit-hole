@@ -12,6 +12,7 @@ const PRIVACY_POLICY_URL = 'https://sdogantekin.github.io/rabbit-hole/privacy-po
 const TERMS_OF_SERVICE_URL = 'https://sdogantekin.github.io/rabbit-hole/terms-of-service.html';
 const RABBIT_ICON_URL = 'https://game-icons.net/1x1/delapouite/rabbit.html';
 const RABBIT_LICENSE_URL = 'https://creativecommons.org/licenses/by/3.0/';
+const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.sdogantekin.rabbithole';
 const SUPPORT_URL = 'https://sdogantekin.github.io/rabbit-hole/support.html';
 
 export default function About() {
@@ -73,6 +74,9 @@ export default function About() {
           <Text style={styles.sectionTitle}>{t('about.supportTitle')}</Text>
           <Pressable onPress={() => Linking.openURL(SUPPORT_URL)}>
             <Text style={styles.link}>{t('about.supportCta')} ↗</Text>
+          </Pressable>
+          <Pressable onPress={() => Linking.openURL(PLAY_STORE_URL)}>
+            <Text style={styles.link}>{t('about.rateCta')} ↗</Text>
           </Pressable>
         </View>
 

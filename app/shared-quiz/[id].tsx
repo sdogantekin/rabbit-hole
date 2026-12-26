@@ -9,6 +9,8 @@ import { QuizSummaryCard } from '@/components/quiz/QuizSummaryCard';
 import { Ionicons } from '@/constants/icons';
 import { colors, fonts } from '@/constants/theme';
 import { t } from '@/lib/localization';
+import { requestReviewSoon } from '@/lib/review';
+import { isGoodQuizResult } from '@/lib/review-rules';
 import { useAuthStore } from '@/lib/store/auth-store';
 import { useOnboardingStore } from '@/lib/store/onboarding-store';
 import { useQuizStore } from '@/lib/store/quiz-store';
@@ -68,6 +70,7 @@ export default function SharedQuiz() {
   }
 
   const goBack = () => {
+    if (sharedQuizId === id && result && isGoodQuizResult(result)) requestReviewSoon();
     reset();
     if (router.canGoBack()) router.back();
     else router.replace('/(tabs)/quiz');

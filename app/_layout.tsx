@@ -11,13 +11,14 @@ import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
 import { SourceSerif4_400Regular } from '@expo-google-fonts/source-serif-4/400Regular';
 import { SourceSerif4_600SemiBold } from '@expo-google-fonts/source-serif-4/600SemiBold';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { useFonts } from 'expo-font';
 import { NavigationBar } from 'expo-navigation-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
+import { AppState } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -27,8 +28,14 @@ import { CelebrationSheet } from '@/components/gamification/CelebrationSheet';
 import { supabase } from '@/lib/supabase/client';
 import { useAuthStore } from '@/lib/store/auth-store';
 import { useFeedStore } from '@/lib/store/feed-store';
+import { useReviewStore } from '@/lib/store/review-store';
 
-const queryClient = new QueryClient();
+// No rating request in a session where something failed (lib/review.ts).
+const { markError } = useReviewStore.getState();
+const queryClient = new QueryClient({
+  queryCache: new QueryCache({ onError: markError }),
+  mutationCache: new MutationCache({ onError: markError }),
+});
 
 // Fonts are bundled (no network), so they're often ready almost instantly — without a floor,
 // SplashScreenMimic could flash for only a few ms. This guarantees it's actually seen.
@@ -70,6 +77,14 @@ export default function RootLayout() {
     });
     return () => subscription.unsubscribe();
   }, [setSession]);
+
+  // An app left open overnight counts for the next day too. The first open is counted by the store.
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active' && useReviewStore.persist.hasHydrated()) useReviewStore.getState().markOpened();
+    });
+    return () => subscription.remove();
+  }, []);
 
   // Hides the native splash as soon as fonts are ready, revealing SplashScreenMimic
   // underneath — which then holds until minDurationElapsed, giving the illusion of one

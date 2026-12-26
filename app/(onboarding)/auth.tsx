@@ -7,6 +7,7 @@ import { colors, fonts } from '@/constants/theme';
 import { trackEvent } from '@/lib/analytics';
 import { t } from '@/lib/localization';
 import { usePostOnboardingHref, useOnboardingStore } from '@/lib/store/onboarding-store';
+import { useReviewStore } from '@/lib/store/review-store';
 import { supabase } from '@/lib/supabase/client';
 import { signInAsGuest, signInWithGoogle } from '@/lib/supabase/queries/auth';
 import { saveUserInterests } from '@/lib/supabase/queries/user-interests';
@@ -51,6 +52,7 @@ export default function Auth() {
       trackEvent('login', { method: 'google' });
       await finishOnboarding();
     } catch (err) {
+      useReviewStore.getState().markError();
       setGoogleError(err instanceof Error ? err.message : String(err));
     } finally {
       setIsGoogleSubmitting(false);

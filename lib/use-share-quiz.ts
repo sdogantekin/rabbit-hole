@@ -3,6 +3,7 @@ import { Share } from 'react-native';
 
 import { SHARED_QUIZ_LINK_BASE } from '@/constants/quiz';
 import { t } from '@/lib/localization';
+import { useReviewStore } from '@/lib/store/review-store';
 import { useShareQuizMutation } from '@/lib/supabase/queries/shared-quiz';
 
 interface ShareQuizInput {
@@ -29,6 +30,7 @@ export function useShareQuiz(userId: string | undefined) {
     } catch (err) {
       console.error('[quiz] share failed', err);
       setShareFailed(true);
+      useReviewStore.getState().markError();
     }
     setIsSharing(false);
   };

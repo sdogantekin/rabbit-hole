@@ -13,6 +13,7 @@ import { t } from '@/lib/localization';
 import { useAuthStore } from '@/lib/store/auth-store';
 import { useFeedStore } from '@/lib/store/feed-store';
 import { useHintsStore } from '@/lib/store/hints-store';
+import { useReviewStore } from '@/lib/store/review-store';
 import {
   useFetchNextBatchMutation,
   usePrimeArticleCache,
@@ -40,6 +41,7 @@ export default function Feed() {
   const [initialLoadFailed, setInitialLoadFailed] = useState(false);
   const [refillFailed, setRefillFailed] = useState(false);
   const hints = useHintsStore();
+  const countSwipe = useReviewStore((state) => state.markSwiped);
   const [isButtonSwipePending, setIsButtonSwipePending] = useState(false);
   // Tracks the last epoch this screen loaded for, not just "have I ever loaded" — an
   // interest-change refresh bumps the store's epoch and clears the deck, and this needs to
@@ -134,6 +136,7 @@ export default function Feed() {
       viaDig: false,
     });
     hints.markSwiped();
+    countSwipe();
     setIsButtonSwipePending(false);
     advance();
   };
@@ -149,6 +152,7 @@ export default function Feed() {
       viaDig: true,
     });
     hints.markSwiped();
+    countSwipe();
     // Only the row knows where on screen it was pressed; pulling the card down has no such point.
     router.push({ pathname: '/dig/[id]', params: { id: card.pageId, from: origin ? 'row' : 'pull', ...origin } });
   };

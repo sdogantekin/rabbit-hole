@@ -5,6 +5,7 @@ import Share from 'react-native-share';
 import type { DigStop } from '@/components/dig/DigJourney';
 import { DIG_LINK_BASE } from '@/constants/dig';
 import { t } from '@/lib/localization';
+import { useReviewStore } from '@/lib/store/review-store';
 import { digPhotosQuery, type DigPhoto } from '@/lib/supabase/queries/dig';
 
 // Sharing takes two steps: with `photos` set, the page draws the picture, and its file goes to
@@ -25,6 +26,7 @@ export function useShareTrail(path: DigStop[], onShared: () => void) {
   const fail = (error: unknown) => {
     console.error('[dig] share failed', error);
     setHasFailed(true);
+    useReviewStore.getState().markError();
     finish();
   };
 

@@ -26,6 +26,7 @@ import { BADGE_DEFINITIONS } from '@/lib/badges';
 import { t } from '@/lib/localization';
 import { useAuthStore } from '@/lib/store/auth-store';
 import { useOnboardingStore } from '@/lib/store/onboarding-store';
+import { useReviewStore } from '@/lib/store/review-store';
 import { supabase } from '@/lib/supabase/client';
 import { useEarnedBadgesQuery } from '@/lib/supabase/queries/badges';
 import { linkGuestToGoogle, signOutOfGoogle } from '@/lib/supabase/queries/auth';
@@ -100,6 +101,7 @@ export default function Profile() {
       }
     } catch (err) {
       console.error('[profile] linking Google failed', err);
+      useReviewStore.getState().markError();
       Alert.alert(t('profile.linkGoogle.errorTitle'), t('profile.linkGoogle.errorBody'));
     } finally {
       setIsLinking(false);

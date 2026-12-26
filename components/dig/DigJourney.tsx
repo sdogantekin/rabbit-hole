@@ -27,7 +27,8 @@ interface DigJourneyProps {
   isLiked: boolean;
   /** The hole covers what was on screen before. */
   onEntered?: () => void;
-  onLeave: () => void;
+  /** Gets the deepest step reached. */
+  onLeave: (deepest: number) => void;
   /** Where the first hole opens; the middle of the screen when left out. */
   origin?: DigOrigin;
 }
@@ -39,8 +40,8 @@ export function DigJourney({ start, doorsByArticle, onRetryDoors, source, isLike
   const [nextStop, setNextStop] = useState<DigStop | null>(null);
   const [isFalling, setIsFalling] = useState(true);
   const [startAtDoors, setStartAtDoors] = useState(false);
-  // How this dig went, for analytics. "back" until the trail opens.
   const [deepest, setDeepest] = useState(0);
+  // How this dig ended, for analytics. "back" until the trail opens.
   const [endReason, setEndReason] = useState<'bottom' | 'dead_end' | 'finish' | 'back'>('back');
   const [isShared, setIsShared] = useState(false);
 
@@ -84,7 +85,7 @@ export function DigJourney({ start, doorsByArticle, onRetryDoors, source, isLike
   const goBack = () => {
     if (isFalling) return;
     if (view === 'level' && depth > 0) setPath(path.slice(0, -1));
-    else onLeave();
+    else onLeave(deepest);
     setStartAtDoors(false);
   };
 

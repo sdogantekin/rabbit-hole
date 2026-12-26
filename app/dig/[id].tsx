@@ -2,7 +2,8 @@ import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect } from 'react';
 
 import { DigJourney } from '@/components/dig/DigJourney';
-import { DIG_ENABLED } from '@/constants/dig';
+import { DIG_ENABLED, DIG_MAX_DEPTH } from '@/constants/dig';
+import { requestReviewSoon } from '@/lib/review';
 import { useAuthStore } from '@/lib/store/auth-store';
 import { useFeedStore } from '@/lib/store/feed-store';
 import { useOnboardingStore } from '@/lib/store/onboarding-store';
@@ -45,6 +46,13 @@ export default function DigScreen() {
   // From the feed the article is there already, and the hole opens without waiting for the doors.
   if (!article.data || (!isFromFeed && !doors.data)) return null;
 
+  const leave = (deepest: number) => {
+    const isBackToFeed = isFromFeed || !router.canGoBack();
+    if (deepest === DIG_MAX_DEPTH && isBackToFeed) requestReviewSoon();
+    if (router.canGoBack()) router.back();
+    else router.replace('/(tabs)/feed');
+  };
+
   return (
     <DigJourney
       start={{
@@ -59,7 +67,7 @@ export default function DigScreen() {
       source={source}
       isLiked={isFromFeed}
       onEntered={isFromFeed ? advanceFeed : undefined}
-      onLeave={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/feed'))}
+      onLeave={leave}
       origin={params.x && params.y ? { x: Number(params.x), y: Number(params.y) } : undefined}
     />
   );

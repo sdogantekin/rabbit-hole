@@ -261,6 +261,7 @@ export const en = {
     rabbitCreditModified: ', modified',
     supportTitle: 'Support',
     supportCta: 'Help & contact',
+    rateCta: 'Rate RabbitHole',
     legalTitle: 'Legal',
     privacyPolicyCta: 'Privacy policy',
     termsOfServiceCta: 'Terms of service',
