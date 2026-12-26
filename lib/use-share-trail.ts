@@ -22,7 +22,7 @@ async function copyWithName(uri: string, title: string): Promise<string> {
 }
 
 // Sharing takes two steps: with `photos` set, the page draws the picture, and its file goes to
-// `sharePicture`. The link carries only the start article's number.
+// `sharePicture`. The link carries only the numbers of the first and the last article.
 export function useShareTrail(path: DigStop[], onShared: () => void) {
   const queryClient = useQueryClient();
   const [photos, setPhotos] = useState<Map<number, DigPhoto> | null>(null);
@@ -50,7 +50,7 @@ export function useShareTrail(path: DigStop[], onShared: () => void) {
   };
 
   const sharePicture = (uri: string) => {
-    const message = `${t('dig.shareMessage', { from: from.title, to: to.title })} ${DIG_LINK_BASE}?id=${from.pageId}`;
+    const message = `${t('dig.shareMessage', { from: from.title, to: to.title })} ${DIG_LINK_BASE}?id=${from.pageId}&to=${to.pageId}`;
     const title = t('dig.trailTitle', { from: from.title, to: to.title });
     copyWithName(uri, title)
       .then((url) => Share.open({ url, type: 'image/jpeg', title, message, failOnCancel: false }))

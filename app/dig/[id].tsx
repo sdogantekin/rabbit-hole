@@ -12,8 +12,10 @@ import { useArticleCacheQuery } from '@/lib/supabase/queries/feed';
 
 // Opened from the feed, or from a shared trail's link (app/+native-intent.ts).
 export default function DigScreen() {
-  const params = useLocalSearchParams<{ id: string; from?: string; x?: string; y?: string }>();
+  const params = useLocalSearchParams<{ id: string; to?: string; from?: string; x?: string; y?: string }>();
   const pageId = Number(params.id);
+  // Where the friend who shared the link ended up.
+  const friendEndId = Number(params.to) || undefined;
   const source = params.from === 'row' || params.from === 'pull' ? params.from : 'link';
   const isFromFeed = source !== 'link';
   const router = useRouter();
@@ -31,10 +33,10 @@ export default function DigScreen() {
       setPendingDigId(null);
       return;
     }
-    setPendingDigId(pageId);
+    setPendingDigId(pageId, friendEndId);
     if (router.canGoBack()) router.back();
     else router.replace('/(onboarding)/intro');
-  }, [isInitializing, session, pageId, router, setPendingDigId]);
+  }, [isInitializing, session, pageId, friendEndId, router, setPendingDigId]);
 
   if (!session) return null;
 
@@ -55,6 +57,8 @@ export default function DigScreen() {
 
   return (
     <DigJourney
+      // A link to the same card from another friend starts over.
+      key={`${pageId}-${friendEndId}`}
       start={{
         pageId,
         title: article.data.title,
@@ -63,6 +67,7 @@ export default function DigScreen() {
         sourceUrl: article.data.source_url,
       }}
       doorsByArticle={doors.data}
+      friendEndId={friendEndId}
       onRetryDoors={doors.isError ? doors.refetch : undefined}
       source={source}
       isLiked={isFromFeed}

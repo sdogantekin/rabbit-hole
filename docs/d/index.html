@@ -6,7 +6,7 @@
 <title>A RabbitHole trail</title>
 
 <!-- Shown when the link is pasted into WhatsApp/Telegram/etc. These are static rather than
-     per-trail because the page is on static hosting and the article number only arrives as a query
+     per-trail because the page is on static hosting and the article numbers only arrive as a query
      param at render time — a crawler fetching the URL never runs our JS. -->
 <meta property="og:type" content="website">
 <meta property="og:title" content="Where would you end up?">
@@ -84,10 +84,12 @@
   // installed app intercepts this URL before the page is ever fetched — so reaching this
   // page usually means the app is NOT installed. The button is kept for the cases that slip
   // through: verification pending just after install, desktop browsers, and iOS later.
-  var id = new URLSearchParams(location.search).get('id');
+  var params = new URLSearchParams(location.search);
+  var id = params.get('id');
+  var to = params.get('to');
   if (id && /^\d{1,12}$/.test(id)) {
     var open = document.getElementById('open');
-    open.href = 'rabbithole://dig/' + id;
+    open.href = 'rabbithole://dig/' + id + (to && /^\d{1,12}$/.test(to) ? '?to=' + to : '');
     open.hidden = false;
   }
 </script>

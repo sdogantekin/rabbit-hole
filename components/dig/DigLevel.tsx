@@ -14,13 +14,15 @@ import { RabbitIcon } from '@/components/dig/RabbitIcon';
 import { DIG_MAX_DEPTH, DIG_PALETTES, digColors } from '@/constants/dig';
 import { colors, fonts } from '@/constants/theme';
 import { t } from '@/lib/localization';
-import type { DigDoor } from '@/lib/supabase/queries/dig';
+import type { DigArticle, DigDoor } from '@/lib/supabase/queries/dig';
 
 interface DigLevelProps {
   path: DigStop[];
   isLiked: boolean;
   /** Empty at the bottom, or where the tunnel ends; missing while they load. */
   doors?: DigDoor[];
+  /** Where the friend who shared the link ended up; shown above the first doors. */
+  friendEnd?: DigArticle;
   onRetryDoors?: () => void;
   onOpenDoor: (door: DigDoor) => void;
   /** Open on the doors instead of the article: the user came back for another one. */
@@ -34,6 +36,7 @@ export function DigLevel({
   path,
   isLiked,
   doors,
+  friendEnd,
   onRetryDoors,
   onOpenDoor,
   startAtDoors,
@@ -102,6 +105,13 @@ export function DigLevel({
           </Text>
         ) : doors.length > 0 ? (
           <>
+            {depth === 0 && friendEnd ? (
+              <View style={styles.friend}>
+                <Text style={[styles.friendText, text]}>
+                  {t('dig.friendWent', { from: article.title, to: friendEnd.title })}
+                </Text>
+              </View>
+            ) : null}
             <Text
               style={[styles.ask, text]}
               onLayout={({ nativeEvent }) => {
@@ -167,6 +177,8 @@ const styles = StyleSheet.create({
   title: { fontFamily: fonts.serif, fontSize: 26, lineHeight: 31, color: colors.ink },
   extract: { fontFamily: fonts.sans, fontSize: 14.5, lineHeight: 21, marginTop: 8, color: colors.inkSecondary },
   credit: { marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.neutralWash },
+  friend: { marginTop: 16, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: 'rgba(23,48,42,0.35)' },
+  friendText: { fontFamily: fonts.sans, fontSize: 14.5, lineHeight: 21 },
   ask: { fontFamily: fonts.serif, fontSize: 20, marginHorizontal: 4, marginTop: 22, marginBottom: 10 },
   end: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 },
   endTitle: { fontFamily: fonts.serif, fontSize: 22, lineHeight: 27 },

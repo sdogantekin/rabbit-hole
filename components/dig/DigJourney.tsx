@@ -19,6 +19,8 @@ interface DigJourneyProps {
   start: DigArticle;
   /** Missing while they load. They are loaded ahead, so that is rare. */
   doorsByArticle?: DigDoors;
+  /** Where the friend who shared the link ended up. */
+  friendEndId?: number;
   /** Set when loading them failed. */
   onRetryDoors?: () => void;
   /** How the user got here, for analytics. */
@@ -33,7 +35,17 @@ interface DigJourneyProps {
   origin?: DigOrigin;
 }
 
-export function DigJourney({ start, doorsByArticle, onRetryDoors, source, isLiked, onEntered, onLeave, origin }: DigJourneyProps) {
+export function DigJourney({
+  start,
+  doorsByArticle,
+  friendEndId,
+  onRetryDoors,
+  source,
+  isLiked,
+  onEntered,
+  onLeave,
+  origin,
+}: DigJourneyProps) {
   const [path, setPath] = useState<DigStop[]>([{ article: start }]);
   // "opening": the hole is still growing over the feed, which shows through.
   const [view, setView] = useState<'opening' | 'level' | 'trail'>('opening');
@@ -49,6 +61,9 @@ export function DigJourney({ start, doorsByArticle, onRetryDoors, source, isLike
   const found = depth < DIG_MAX_DEPTH ? (doorsByArticle?.get(path[depth].article.pageId) ?? []) : [];
   // Never lead back to an article that was already passed.
   const doors = found.some((door) => path.some((stop) => stop.article.pageId === door.article.pageId)) ? [] : found;
+
+  // Only an article that this card leads to counts; anything else in the link is ignored.
+  const friendEnd = [...(doorsByArticle?.values() ?? [])].flat().find((door) => door.article.pageId === friendEndId)?.article;
 
   const reportOpened = useEffectEvent(() => trackEvent('dig_opened', { source }));
   const reportFinished = useEffectEvent(() =>
@@ -115,6 +130,7 @@ export function DigJourney({ start, doorsByArticle, onRetryDoors, source, isLike
           path={path}
           isLiked={isLiked}
           doors={doorsByArticle ? doors : undefined}
+          friendEnd={friendEnd}
           onRetryDoors={onRetryDoors}
           onOpenDoor={openDoor}
           startAtDoors={startAtDoors}
@@ -123,7 +139,9 @@ export function DigJourney({ start, doorsByArticle, onRetryDoors, source, isLike
           onSeeTrail={seeTrail}
         />
       ) : null}
-      {view === 'trail' ? <DigTrail path={path} onLeave={goBack} onShared={() => setIsShared(true)} /> : null}
+      {view === 'trail' ? (
+        <DigTrail path={path} friendEnd={friendEnd} onLeave={goBack} onShared={() => setIsShared(true)} />
+      ) : null}
       {isFalling ? (
         <DigFall
           origin={depth === 0 && !nextStop ? origin : undefined}
