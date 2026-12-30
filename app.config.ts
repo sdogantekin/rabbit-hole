@@ -23,6 +23,9 @@ const config: ExpoConfig = {
     bundleIdentifier: 'com.sdogantekin.rabbithole',
     supportsTablet: false,
     usesAppleSignIn: true,
+    // Shared quizzes (/q) and Dig trails (/d) open in the app, like the intent filters below do on
+    // Android. The paths are in https://sdogantekin.github.io/.well-known/apple-app-site-association.
+    associatedDomains: ['applinks:sdogantekin.github.io'],
     googleServicesFile: './GoogleService-Info.plist',
     // Only HTTPS, so App Store Connect doesn't have to ask about encryption for every build.
     config: { usesNonExemptEncryption: false },
