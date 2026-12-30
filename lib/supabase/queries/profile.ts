@@ -65,9 +65,14 @@ export function useUploadAvatarMutation(userId: string | undefined) {
   });
 }
 
-async function deleteAccount(): Promise<void> {
-  const { error } = await supabase.functions.invoke('delete-account');
+/** Whether the Apple sign-in, if there was one, ended along with the account. */
+async function deleteAccount(appleAuthorizationCode?: string): Promise<{ appleRevoked: boolean }> {
+  const { data, error } = await supabase.functions.invoke(
+    'delete-account',
+    appleAuthorizationCode ? { body: { appleAuthorizationCode } } : undefined,
+  );
   if (error) throw error;
+  return { appleRevoked: data?.appleRevoked ?? !appleAuthorizationCode };
 }
 
 // GDPR right-to-erasure: irreversibly deletes the auth user, which cascades every row
@@ -76,7 +81,7 @@ async function deleteAccount(): Promise<void> {
 // user's session isn't automatically invalidated client-side.
 export function useDeleteAccountMutation() {
   return useMutation({
-    mutationFn: () => deleteAccount(),
+    mutationFn: (appleAuthorizationCode?: string) => deleteAccount(appleAuthorizationCode),
     onSuccess: () => trackEvent('account_deleted'),
   });
 }

@@ -46,7 +46,11 @@ SplashScreen.preventAutoHideAsync();
 // The WEB client id, not the Android one — see lib/supabase/queries/auth.ts's
 // signInWithGoogle comment for why. Configuring once at module load (not inside a
 // component) matches Google's own setup guidance.
-GoogleSignin.configure({ webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID });
+GoogleSignin.configure({
+  webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
+  // iOS needs its own client id on top. Android ignores it.
+  iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
+});
 
 export default function RootLayout() {
   const setSession = useAuthStore((state) => state.setSession);

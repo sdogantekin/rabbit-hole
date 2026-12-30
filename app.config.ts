@@ -8,6 +8,9 @@ for (const key of requiredEnvVars) {
   }
 }
 
+// The iOS client id backwards: Google's sign-in page returns to the app through this scheme.
+const googleIosUrlScheme = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?.split('.').reverse().join('.');
+
 const config: ExpoConfig = {
   name: 'RabbitHole',
   slug: 'rabbit-hole',
@@ -19,10 +22,15 @@ const config: ExpoConfig = {
   ios: {
     bundleIdentifier: 'com.sdogantekin.rabbithole',
     supportsTablet: false,
+    usesAppleSignIn: true,
     googleServicesFile: './GoogleService-Info.plist',
     // Only HTTPS, so App Store Connect doesn't have to ask about encryption for every build.
     config: { usesNonExemptEncryption: false },
     infoPlist: {
+      // Setting this replaces what Expo would add for `scheme`, so that one is repeated here.
+      ...(googleIosUrlScheme && {
+        CFBundleURLTypes: [{ CFBundleURLSchemes: ['rabbithole', googleIosUrlScheme] }],
+      }),
       // "Save Image" in the share sheet closes the app without this text.
       NSPhotoLibraryAddUsageDescription: 'Let RabbitHole save a trail picture to your photos.',
       // The camera library brings this permission along. The app only takes still photos.

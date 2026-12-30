@@ -1,3 +1,4 @@
+import { revokeAppleSignIn } from '../_shared/apple.ts';
 import { createServiceRoleClient, createUserScopedClient } from '../_shared/supabase-client.ts';
 
 Deno.serve(async (req: Request) => {
@@ -8,6 +9,21 @@ Deno.serve(async (req: Request) => {
     } = await supabase.auth.getUser();
     if (!user) {
       return Response.json({ error: 'unauthorized' }, { status: 401 });
+    }
+
+    // Only the iOS app sends a body, and only for a user with an Apple account.
+    const { appleAuthorizationCode } = await req.json().catch(() => ({}));
+    const appleIdentity = user.identities?.find((identity) => identity.provider === 'apple');
+    // Revoked before the deletion because the code expires within minutes. A failure doesn't stop
+    // the deletion: the user has a right to it, and can end the Apple sign-in in the phone's settings.
+    let appleRevoked = !appleIdentity;
+    if (appleIdentity && typeof appleAuthorizationCode === 'string') {
+      try {
+        await revokeAppleSignIn(appleAuthorizationCode, appleIdentity.id);
+        appleRevoked = true;
+      } catch (err) {
+        console.error('[delete-account] revoking the Apple sign-in failed', err);
+      }
     }
 
     const serviceClient = createServiceRoleClient();
@@ -29,7 +45,7 @@ Deno.serve(async (req: Request) => {
       return Response.json({ error: deleteError.message }, { status: 500 });
     }
 
-    return Response.json({ ok: true });
+    return Response.json({ ok: true, appleRevoked });
   } catch (err) {
     return Response.json({ error: err instanceof Error ? err.message : String(err) }, { status: 500 });
   }

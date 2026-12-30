@@ -1,3 +1,4 @@
+import * as AppleAuthentication from 'expo-apple-authentication';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -29,6 +30,7 @@ import { useOnboardingStore } from '@/lib/store/onboarding-store';
 import { useReviewStore } from '@/lib/store/review-store';
 import { supabase } from '@/lib/supabase/client';
 import { useEarnedBadgesQuery } from '@/lib/supabase/queries/badges';
+import { hasAppleAccount, linkGuestToApple, visibleEmail } from '@/lib/supabase/queries/apple-auth';
 import { linkGuestToGoogle, signOutOfGoogle } from '@/lib/supabase/queries/auth';
 import { useProfileQuery, useUpdateProfileMutation, useUploadAvatarMutation } from '@/lib/supabase/queries/profile';
 import { useSavedArticlesQuery } from '@/lib/supabase/queries/saved-articles';
@@ -90,17 +92,18 @@ export default function Profile() {
 
   // On success the auth listener in app/_layout.tsx updates the session, which hides the
   // guest-only UI here.
-  const handleLinkGoogle = async () => {
+  const handleLink = async (provider: 'Google' | 'Apple') => {
+    if (isLinking) return;
     setIsLinking(true);
     try {
-      const result = await linkGuestToGoogle();
+      const result = await (provider === 'Apple' ? linkGuestToApple() : linkGuestToGoogle());
       if (result === 'linked') {
-        Alert.alert(t('profile.linkGoogle.successTitle'), t('profile.linkGoogle.successBody'));
+        Alert.alert(t('profile.linkGoogle.successTitle'), t('profile.linkGoogle.successBody', { provider }));
       } else if (result === 'already-in-use') {
-        Alert.alert(t('profile.linkGoogle.inUseTitle'), t('profile.linkGoogle.inUseBody'));
+        Alert.alert(t('profile.linkGoogle.inUseTitle'), t('profile.linkGoogle.inUseBody', { provider }));
       }
     } catch (err) {
-      console.error('[profile] linking Google failed', err);
+      console.error(`[profile] linking ${provider} failed`, err);
       useReviewStore.getState().markError();
       Alert.alert(t('profile.linkGoogle.errorTitle'), t('profile.linkGoogle.errorBody'));
     } finally {
@@ -108,7 +111,7 @@ export default function Profile() {
     }
   };
 
-  // A Google account can just sign back in, so it logs out on a single tap. A guest can't:
+  // A Google or Apple account can just sign back in, so it logs out on a single tap. A guest can't:
   // the anonymous user has no credentials, so signing out loses it for good.
   const handleLogout = () => {
     if (!session?.user.is_anonymous) {
@@ -117,7 +120,10 @@ export default function Profile() {
     }
     Alert.alert(t('profile.guestLogout.title'), t('profile.guestLogout.body'), [
       { text: t('profile.guestLogout.cancelCta'), style: 'cancel' },
-      { text: t('profile.linkGoogle.cta'), onPress: handleLinkGoogle },
+      ...(Platform.OS === 'ios'
+        ? [{ text: t('profile.linkGoogle.appleCta'), onPress: () => handleLink('Apple') }]
+        : []),
+      { text: t('profile.linkGoogle.cta'), onPress: () => handleLink('Google') },
       { text: t('profile.guestLogout.confirmCta'), style: 'destructive', onPress: logOut },
     ]);
   };
@@ -193,7 +199,9 @@ export default function Profile() {
             {t('profile.xpProgress', { current: xpIntoLevel, total: XP_PER_LEVEL })}
           </Text>
           <Text style={styles.accountText} numberOfLines={1}>
-            {session?.user.is_anonymous ? t('profile.guestAccount') : session?.user.email}
+            {session?.user.is_anonymous
+              ? t('profile.guestAccount')
+              : (visibleEmail(session?.user) ?? (hasAppleAccount(session?.user) ? t('profile.appleAccount') : ''))}
           </Text>
         </View>
       </View>
@@ -201,9 +209,20 @@ export default function Profile() {
       {session?.user.is_anonymous ? (
         <View style={styles.linkGoogleCard}>
           <Text style={styles.linkGoogleTitle}>{t('profile.linkGoogle.title')}</Text>
-          <Text style={styles.linkGoogleBody}>{t('profile.linkGoogle.body')}</Text>
+          <Text style={styles.linkGoogleBody}>
+            {t(Platform.OS === 'ios' ? 'profile.linkGoogle.bodyIos' : 'profile.linkGoogle.body')}
+          </Text>
+          {Platform.OS === 'ios' ? (
+            <AppleAuthentication.AppleAuthenticationButton
+              buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
+              buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
+              cornerRadius={14}
+              onPress={() => handleLink('Apple')}
+              style={{ height: 44, opacity: isLinking ? 0.6 : 1 }}
+            />
+          ) : null}
           <Pressable
-            onPress={handleLinkGoogle}
+            onPress={() => handleLink('Google')}
             disabled={isLinking}
             style={[styles.linkGoogleButton, { opacity: isLinking ? 0.6 : 1 }]}
           >

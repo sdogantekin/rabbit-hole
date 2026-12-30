@@ -1,12 +1,13 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { Alert, Modal, Pressable, Text, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Alert, Modal, Platform, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, fonts } from '@/constants/theme';
 import { t } from '@/lib/localization';
 import { supabase } from '@/lib/supabase/client';
 import { useAuthStore } from '@/lib/store/auth-store';
+import { hasAppleAccount, requestAppleAuthorizationCode } from '@/lib/supabase/queries/apple-auth';
 import { useDeleteAccountMutation, useProfileQuery, useUpdateProfileMutation } from '@/lib/supabase/queries/profile';
 
 export default function Privacy() {
@@ -20,13 +21,38 @@ export default function Privacy() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
+  // Apple's own sheet has to confirm the deletion.
+  const needsApple = Platform.OS === 'ios' && hasAppleAccount(session?.user);
+  const isAppleNext = useRef(false);
+
   const handleConfirmDelete = () => {
     setConfirmOpen(false);
     setIsDeleting(true);
-    deleteAccount.mutate(undefined, {
-      onSuccess: async () => {
+    // Apple's sheet can only open once this one is gone: confirmWithApple, from onDismiss.
+    if (needsApple) isAppleNext.current = true;
+    else deleteWith(undefined);
+  };
+
+  const confirmWithApple = async () => {
+    if (!isAppleNext.current) return;
+    isAppleNext.current = false;
+    try {
+      const code = await requestAppleAuthorizationCode();
+      if (code) deleteWith(code);
+      else setIsDeleting(false);
+    } catch (err) {
+      console.error('[privacy] confirming with Apple failed', err);
+      setIsDeleting(false);
+      Alert.alert(t('privacy.deleteAccountError'));
+    }
+  };
+
+  const deleteWith = (appleAuthorizationCode: string | undefined) => {
+    deleteAccount.mutate(appleAuthorizationCode, {
+      onSuccess: async ({ appleRevoked }) => {
         await supabase.auth.signOut();
         router.replace('/(onboarding)/intro');
+        if (!appleRevoked) Alert.alert(t('privacy.appleNotRevokedTitle'), t('privacy.appleNotRevokedBody'));
       },
       onError: () => {
         setIsDeleting(false);
@@ -77,7 +103,13 @@ export default function Privacy() {
         <Text style={{ fontFamily: fonts.sansSemiBold, fontSize: 15, color: '#fff' }}>{t('privacy.doneCta')}</Text>
       </Pressable>
 
-      <Modal visible={confirmOpen} transparent animationType="slide" onRequestClose={() => setConfirmOpen(false)}>
+      <Modal
+        visible={confirmOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setConfirmOpen(false)}
+        onDismiss={confirmWithApple}
+      >
         <Pressable style={styles.backdrop} onPress={() => setConfirmOpen(false)}>
           {/* On 3-button Android navigation the system bar isn't part of the OS-reserved
               layout space RN sees by default, so without this the confirm buttons rendered
@@ -87,7 +119,10 @@ export default function Privacy() {
             onPress={(e) => e.stopPropagation()}>
             <View style={styles.handle} />
             <Text style={styles.confirmTitle}>{t('privacy.deleteAccountConfirmTitle')}</Text>
-            <Text style={styles.confirmBody}>{t('privacy.deleteAccountConfirmBody')}</Text>
+            <Text style={styles.confirmBody}>
+              {t('privacy.deleteAccountConfirmBody')}
+              {needsApple ? ` ${t('privacy.deleteAccountAppleNote')}` : ''}
+            </Text>
             <View style={styles.confirmButtonRow}>
               <Pressable
                 onPress={() => setConfirmOpen(false)}

@@ -4,7 +4,7 @@ import { supabase } from '@/lib/supabase/client';
 
 // A guest's data lives under a real user_id (Postgres RLS and the profiles trigger treat
 // anonymous users like any other), so it isn't lost — only local to this device until they
-// link a Google account (linkGuestToGoogle below).
+// link a Google account (linkGuestToGoogle below) or, on iOS, an Apple one (apple-auth.ts).
 export async function signInAsGuest(): Promise<void> {
   const { error } = await supabase.auth.signInAnonymously();
   if (error) throw error;
@@ -23,12 +23,12 @@ export async function signInWithGoogle(): Promise<void> {
   if (error) throw error;
 }
 
-export type LinkGoogleResult = 'linked' | 'cancelled' | 'already-in-use';
+export type LinkResult = 'linked' | 'cancelled' | 'already-in-use';
 
 // Attaches a Google account to the current guest. The user_id stays the same, so likes,
 // streak, XP and badges carry over with nothing to migrate. If that Google account already
 // has its own RabbitHole user, nothing changes: the two are deliberately not merged.
-export async function linkGuestToGoogle(): Promise<LinkGoogleResult> {
+export async function linkGuestToGoogle(): Promise<LinkResult> {
   await GoogleSignin.hasPlayServices();
   const response = await GoogleSignin.signIn();
   if (response.type === 'cancelled') return 'cancelled';

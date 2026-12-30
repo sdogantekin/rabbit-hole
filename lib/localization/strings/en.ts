@@ -19,6 +19,7 @@ export const en = {
       googleCta: 'Continue with Google',
       guestCta: 'Continue as guest',
       guestDisclaimer: 'Your picks stay on this device only, unless you sign in with Google.',
+      guestDisclaimerIos: 'Your picks stay on this device only, unless you sign in with Apple or Google.',
     },
   },
   tabs: {
@@ -202,14 +203,19 @@ export const en = {
     linkGoogle: {
       title: 'Keep your progress',
       body: 'Your likes, streak, XP and badges are only on this device. Link a Google account to keep them.',
+      bodyIos: 'Your likes, streak, XP and badges are only on this device. Link an Apple or Google account to keep them.',
       cta: 'Save with Google',
+      appleCta: 'Save with Apple',
       successTitle: 'Progress saved',
-      successBody: 'Sign in with this Google account to pick up where you left off on any device.',
+      successBody: 'Sign in with this {{provider}} account to pick up where you left off on any device.',
       inUseTitle: 'Account already in use',
-      inUseBody: 'This Google account already has its own rabbit hole profile. Choose a different one. Your guest progress is unchanged.',
+      inUseBody: 'This {{provider}} account already has its own rabbit hole profile. Choose a different one. Your guest progress is unchanged.',
       errorTitle: "Couldn't link your account",
       errorBody: 'Your guest progress is unchanged. Please try again.',
     },
+    appleAccount: 'Signed in with Apple',
+    // For a new user whose name and email address Apple keeps hidden.
+    defaultName: 'Reader',
     avatar: {
       title: 'Profile photo',
       takePhoto: 'Take photo',
@@ -247,9 +253,13 @@ export const en = {
     deleteAccountConfirmTitle: 'Delete your account?',
     deleteAccountConfirmBody:
       'This permanently deletes your account and everything tied to it — liked articles, swipe history, quiz results, streak and XP. This cannot be undone.',
+    deleteAccountAppleNote: 'Apple will ask you to confirm that it is you.',
     deleteAccountConfirmCta: 'Delete',
     deleteAccountCancelCta: 'Cancel',
     deleteAccountError: "Couldn't delete your account. Please try again.",
+    appleNotRevokedTitle: 'Your account is deleted',
+    appleNotRevokedBody:
+      'RabbitHole may still be listed under Sign in with Apple. You can remove it in Settings → your name → Sign in with Apple.',
   },
   about: {
     title: 'About',
