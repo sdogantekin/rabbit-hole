@@ -21,20 +21,6 @@
 <link rel="preload" href="fonts/SourceSerif4_600SemiBold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/Inter_400Regular.woff2" as="font" type="font/woff2" crossorigin>
 
-<!-- Only this folder and Wikimedia's picture servers: no other request can leave the page. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; font-src 'self'; img-src https://thumb.wikimedia.org https://upload.wikimedia.org; base-uri 'none'; form-action 'none'">
-<meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#5f8371">
-<link rel="preload" href="fonts/SourceSerif4_600SemiBold.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/Inter_400Regular.woff2" as="font" type="font/woff2" crossorigin>
-
-<!-- Only this folder and Wikimedia's picture servers: no other request can leave the page. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; font-src 'self'; img-src https://thumb.wikimedia.org https://upload.wikimedia.org; base-uri 'none'; form-action 'none'">
-<meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#5f8371">
-<link rel="preload" href="fonts/SourceSerif4_600SemiBold.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/Inter_400Regular.woff2" as="font" type="font/woff2" crossorigin>
-
 <style>
   /* Sizes and colours follow components/dig, constants/dig.ts and constants/theme.ts. */
   @font-face { font-family: "RH Sans"; font-weight: 400; font-display: swap; src: url(fonts/Inter_400Regular.woff2) format("woff2"); }
@@ -136,7 +122,7 @@
   .window img.tall { object-position: top; }
   .window svg { position: absolute; left: 50%; top: 50%; width: calc(var(--size) * 1.4); height: calc(var(--size) * 1.4); transform: translate(-50%, -50%); }
 
-  .actions { position: sticky; bottom: 0; display: grid; gap: 10px; padding: 14px 0 12px; background: var(--page); }
+  .actions { display: grid; gap: 10px; padding: 14px 0 12px; background: var(--page); }
   .end { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
   .end svg { flex: none; width: 56px; height: 56px; }
   .end h2 { font: 600 22px/27px var(--serif); }
@@ -185,7 +171,7 @@
     .wide .content { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 32px; align-items: start; }
     .wide .content > .full { grid-column: 1 / -1; }
     .wide .ask { margin-top: 0; }
-    .wide .actions { position: static; padding-top: 0; }
+    .wide .actions { padding-top: 0; }
     .wide .after, .wide .compare { margin-top: 0; }
     .wide .compare { margin-bottom: 16px; }
     .bar { padding-top: 20px; }
