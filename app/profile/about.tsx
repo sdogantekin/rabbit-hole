@@ -1,6 +1,6 @@
 import * as Application from 'expo-application';
 import { useRouter } from 'expo-router';
-import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { Linking, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Ionicons } from '@/constants/icons';
@@ -75,9 +75,12 @@ export default function About() {
           <Pressable onPress={() => Linking.openURL(SUPPORT_URL)}>
             <Text style={styles.link}>{t('about.supportCta')} ↗</Text>
           </Pressable>
-          <Pressable onPress={() => Linking.openURL(PLAY_STORE_URL)}>
-            <Text style={styles.link}>{t('about.rateCta')} ↗</Text>
-          </Pressable>
+          {/* The app has no App Store page yet, and Apple rejects links to other stores. */}
+          {Platform.OS === 'android' ? (
+            <Pressable onPress={() => Linking.openURL(PLAY_STORE_URL)}>
+              <Text style={styles.link}>{t('about.rateCta')} ↗</Text>
+            </Pressable>
+          ) : null}
         </View>
 
         <View style={{ gap: 8 }}>

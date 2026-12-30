@@ -111,7 +111,7 @@ Directly comparable apps already exist: **WikiTok**, **WikiUp**, and **WikiScrol
   2026-12-26 against §7's "minimal collection": events carry no article title or number and no
   user details, and the opt-out above covers all of them. Every event in the code:
   - `onboarding_started`, `logout`, `account_deleted`, `quiz_shared` (no fields)
-  - `login`: method (guest, google)
+  - `login`: method (guest, google, apple)
   - `interests_saved`: count
   - `swipe`: direction, category_id, had_dig (the card could be dug into), via_dig (the like came
     from digging)

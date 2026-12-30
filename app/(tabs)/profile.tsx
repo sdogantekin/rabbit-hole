@@ -1,11 +1,12 @@
 import * as AppleAuthentication from 'expo-apple-authentication';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   Alert,
   Image,
   KeyboardAvoidingView,
+  Linking,
   Modal,
   Platform,
   Pressable,
@@ -128,13 +129,39 @@ export default function Profile() {
     ]);
   };
 
-  const pickImage = async (source: 'camera' | 'library') => {
+  // iOS can't open the camera or the library while the sheet is still closing, so there the choice
+  // waits for the sheet's onDismiss.
+  const chosenSource = useRef<'camera' | 'library' | null>(null);
+
+  const chooseSource = (source: 'camera' | 'library') => {
     setPickerOpen(false);
-    const permission =
-      source === 'camera'
-        ? await ImagePicker.requestCameraPermissionsAsync()
-        : await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) return;
+    if (Platform.OS === 'ios') chosenSource.current = source;
+    else pickImage(source);
+  };
+
+  const handlePickerDismissed = () => {
+    if (chosenSource.current) pickImage(chosenSource.current);
+    chosenSource.current = null;
+  };
+
+  const pickImage = async (source: 'camera' | 'library') => {
+    // The iOS library runs outside the app and hands over only the chosen photo: nothing to ask.
+    if (source === 'camera' || Platform.OS !== 'ios') {
+      const permission =
+        source === 'camera'
+          ? await ImagePicker.requestCameraPermissionsAsync()
+          : await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        // iOS asks only once; after that the button would do nothing.
+        if (Platform.OS === 'ios') {
+          Alert.alert(t('profile.avatar.cameraOffTitle'), t('profile.avatar.cameraOffBody'), [
+            { text: t('profile.avatar.cancel'), style: 'cancel' },
+            { text: t('profile.avatar.openSettings'), onPress: () => Linking.openSettings() },
+          ]);
+        }
+        return;
+      }
+    }
 
     const options: ImagePicker.ImagePickerOptions = {
       mediaTypes: ['images'],
@@ -347,7 +374,13 @@ export default function Profile() {
         <Text style={styles.logoutText}>{t('profile.logoutCta')}</Text>
       </Pressable>
 
-      <Modal visible={pickerOpen} transparent animationType="slide" onRequestClose={() => setPickerOpen(false)}>
+      <Modal
+        visible={pickerOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setPickerOpen(false)}
+        onDismiss={handlePickerDismissed}
+      >
         <Pressable style={styles.sheetBackdrop} onPress={() => setPickerOpen(false)}>
           {/* On 3-button Android navigation the system bar isn't part of the OS-reserved
               layout space RN sees by default, so without this the Cancel button rendered
@@ -357,10 +390,10 @@ export default function Profile() {
             onPress={(e) => e.stopPropagation()}>
             <View style={styles.sheetHandle} />
             <Text style={styles.sheetTitle}>{t('profile.avatar.title')}</Text>
-            <Pressable onPress={() => pickImage('camera')} style={styles.sheetButton}>
+            <Pressable onPress={() => chooseSource('camera')} style={styles.sheetButton}>
               <Text style={styles.sheetButtonText}>{t('profile.avatar.takePhoto')}</Text>
             </Pressable>
-            <Pressable onPress={() => pickImage('library')} style={styles.sheetButton}>
+            <Pressable onPress={() => chooseSource('library')} style={styles.sheetButton}>
               <Text style={styles.sheetButtonText}>{t('profile.avatar.chooseFromLibrary')}</Text>
             </Pressable>
             <Pressable onPress={() => setPickerOpen(false)} style={[styles.sheetButton, { marginTop: 4 }]}>

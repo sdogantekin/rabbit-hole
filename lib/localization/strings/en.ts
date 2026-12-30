@@ -221,6 +221,9 @@ export const en = {
       takePhoto: 'Take photo',
       chooseFromLibrary: 'Choose from library',
       cancel: 'Cancel',
+      cameraOffTitle: 'Camera access is off',
+      cameraOffBody: 'Turn it on in Settings to take a profile photo.',
+      openSettings: 'Open Settings',
       permissionDenied: 'Camera/library permission was denied.',
     },
     editName: {
