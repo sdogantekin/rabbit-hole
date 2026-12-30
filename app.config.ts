@@ -18,8 +18,38 @@ const config: ExpoConfig = {
   userInterfaceStyle: 'light',
   ios: {
     bundleIdentifier: 'com.sdogantekin.rabbithole',
-    supportsTablet: true,
+    supportsTablet: false,
     googleServicesFile: './GoogleService-Info.plist',
+    // Only HTTPS, so App Store Connect doesn't have to ask about encryption for every build.
+    config: { usesNonExemptEncryption: false },
+    infoPlist: {
+      // "Save Image" in the share sheet closes the app without this text.
+      NSPhotoLibraryAddUsageDescription: 'Let RabbitHole save a trail picture to your photos.',
+      // The camera library brings this permission along. The app only takes still photos.
+      NSMicrophoneUsageDescription: 'RabbitHole only takes photos and does not record sound.',
+    },
+    // Reasons for the system APIs that React Native and Expo modules use. Apple requires them.
+    privacyManifests: {
+      NSPrivacyTracking: false,
+      NSPrivacyAccessedAPITypes: [
+        {
+          NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryUserDefaults',
+          NSPrivacyAccessedAPITypeReasons: ['CA92.1'],
+        },
+        {
+          NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryFileTimestamp',
+          NSPrivacyAccessedAPITypeReasons: ['C617.1', '0A2A.1', '3B52.1'],
+        },
+        {
+          NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryDiskSpace',
+          NSPrivacyAccessedAPITypeReasons: ['E174.1', '85F4.1'],
+        },
+        {
+          NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategorySystemBootTime',
+          NSPrivacyAccessedAPITypeReasons: ['35F9.1'],
+        },
+      ],
+    },
   },
   android: {
     package: 'com.sdogantekin.rabbithole',
@@ -107,8 +137,14 @@ const config: ExpoConfig = {
       },
     ],
     '@react-native-google-signin/google-signin',
-    '@react-native-firebase/app',
-    '@react-native-firebase/analytics',
+    // iOS only: Firebase comes from CocoaPods as static frameworks, and without the part that reads
+    // the advertising identifier.
+    [
+      'expo-build-properties',
+      { ios: { useFrameworks: 'static', forceStaticLinking: ['RNFBApp', 'RNFBAnalytics'] } },
+    ],
+    ['@react-native-firebase/app', { ios: { disableSPM: true } }],
+    ['@react-native-firebase/analytics', { ios: { withoutAdIdSupport: true } }],
   ],
 };
 
