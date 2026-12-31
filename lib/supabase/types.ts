@@ -109,10 +109,18 @@ export interface Database {
         ];
       };
       dig_starts: {
-        Row: { lang: string; article_pageid: number };
-        Insert: { lang?: string; article_pageid: number };
+        Row: { lang: string; article_pageid: number; daily_door_pageid: number | null };
+        Insert: { lang?: string; article_pageid: number; daily_door_pageid?: number | null };
         Update: Partial<Database['public']['Tables']['dig_starts']['Row']>;
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: 'dig_starts_daily_door_fkey';
+            columns: ['lang', 'article_pageid', 'daily_door_pageid'];
+            isOneToOne: false;
+            referencedRelation: 'dig_doors';
+            referencedColumns: ['lang', 'article_pageid', 'door_pageid'];
+          },
+        ];
       };
       dig_photos: {
         Row: {

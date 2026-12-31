@@ -9,6 +9,7 @@ import { colors, fonts } from '@/constants/theme';
 import { BADGE_DEFINITIONS } from '@/lib/badges';
 import { t } from '@/lib/localization';
 import { useBadgeCelebrationStore } from '@/lib/store/badge-celebration-store';
+import { useDailyDigStore } from '@/lib/store/daily-dig-store';
 import { useLevelUpStore } from '@/lib/store/level-up-store';
 
 const SCREEN_CLOSE_MS = 500;
@@ -32,6 +33,8 @@ export function CelebrationSheet() {
     return () => clearTimeout(timer);
   }, [pathname]);
   const isDigging = [pathname, settledPath].some((path) => path.startsWith('/dig/'));
+  // Never on top of the question about the daily notification.
+  const isAsking = useDailyDigStore((s) => s.isPromptOpen);
   const pendingBadgeIds = useBadgeCelebrationStore((s) => s.pendingBadgeIds);
   const dismissBadges = useBadgeCelebrationStore((s) => s.dismiss);
   const newLevel = useLevelUpStore((s) => s.newLevel);
@@ -47,7 +50,7 @@ export function CelebrationSheet() {
   };
 
   return (
-    <Modal visible={!isDigging && (badges.length > 0 || newLevel != null)} transparent animationType="slide" onRequestClose={dismiss}>
+    <Modal visible={!isDigging && !isAsking && (badges.length > 0 || newLevel != null)} transparent animationType="slide" onRequestClose={dismiss}>
       <Pressable style={styles.backdrop} onPress={dismiss}>
         {/* On 3-button Android navigation the system bar isn't part of the OS-reserved
             layout space RN sees by default, so without this the "Nice" button rendered

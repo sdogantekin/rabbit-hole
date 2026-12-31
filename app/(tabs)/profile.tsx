@@ -21,6 +21,7 @@ import { SavedArticleRow } from '@/components/profile/SavedArticleRow';
 import { BADGE_ICONS } from '@/constants/badge-icons';
 import { getCategoryColor } from '@/constants/category-colors';
 import { DISPLAY_NAME_MAX_LENGTH, DISPLAY_NAME_MIN_LENGTH } from '@/constants/display-name';
+import { DIG_ENABLED } from '@/constants/dig';
 import { Ionicons } from '@/constants/icons';
 import { INTEREST_CATEGORIES } from '@/constants/interest-categories';
 import { appleButtonHeight, appleButtonText, colors, fonts } from '@/constants/theme';
@@ -28,6 +29,7 @@ import { trackEvent } from '@/lib/analytics';
 import { BADGE_DEFINITIONS } from '@/lib/badges';
 import { t } from '@/lib/localization';
 import { useAuthStore } from '@/lib/store/auth-store';
+import { useDailyDigStore } from '@/lib/store/daily-dig-store';
 import { useOnboardingStore } from '@/lib/store/onboarding-store';
 import { useReviewStore } from '@/lib/store/review-store';
 import { supabase } from '@/lib/supabase/client';
@@ -49,6 +51,8 @@ export default function Profile() {
   const session = useAuthStore((s) => s.session);
   const resetOnboarding = useOnboardingStore((s) => s.reset);
   const userId = session?.user.id;
+  const isDailyDigOn = useDailyDigStore((s) => s.isEnabled);
+  const dailyDigTime = useDailyDigStore((s) => s.time);
 
   const { data: profile } = useProfileQuery(userId);
   const { data: weights = [] } = useInterestWeightsQuery(userId);
@@ -362,6 +366,15 @@ export default function Profile() {
           <Text style={styles.linkText}>{t('profile.editInterestsCta')}</Text>
           <Text style={styles.chevron}>›</Text>
         </Pressable>
+        {DIG_ENABLED ? (
+          <Pressable onPress={() => router.push('/profile/daily-dig')} style={styles.linkRow}>
+            <Text style={styles.linkText}>{t('dailyDig.title')}</Text>
+            <Text style={styles.linkValue}>
+              {isDailyDigOn ? t(`dailyDig.times.${dailyDigTime}`) : t('dailyDig.off')}
+              <Text style={styles.chevron}>  ›</Text>
+            </Text>
+          </Pressable>
+        ) : null}
         <Pressable onPress={() => router.push('/profile/privacy')} style={styles.linkRow}>
           <Text style={styles.linkText}>{t('profile.privacyCta')}</Text>
           <Text style={styles.chevron}>›</Text>
@@ -542,6 +555,7 @@ const styles = {
   seeAllRow: { padding: 12, alignItems: 'center' as const },
   seeAllText: { fontFamily: fonts.sansSemiBold, fontSize: 13, color: colors.accentStrong },
   linkCard: { borderRadius: 16, backgroundColor: colors.surface, overflow: 'hidden' as const },
+  linkValue: { fontFamily: fonts.sans, fontSize: 13, color: colors.inkMuted },
   linkRow: {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,

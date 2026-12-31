@@ -24,7 +24,7 @@ interface DigJourneyProps {
   /** Set when loading them failed. */
   onRetryDoors?: () => void;
   /** How the user got here, for analytics. */
-  source: 'row' | 'pull' | 'link';
+  source: 'row' | 'pull' | 'link' | 'daily';
   /** The start card was liked on the way in. */
   isLiked: boolean;
   /** The hole covers what was on screen before. */

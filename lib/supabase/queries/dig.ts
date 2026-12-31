@@ -2,6 +2,7 @@ import { useQueries, useQuery } from '@tanstack/react-query';
 
 import { DIG_ENABLED } from '@/constants/dig';
 import { supabase } from '@/lib/supabase/client';
+import type { DailyDig } from '@/lib/store/daily-dig-store';
 import type { FeedCard } from '@/lib/supabase/queries/feed';
 
 export type DigArticle = Pick<FeedCard, 'pageId' | 'title' | 'extract' | 'thumbnailUrl' | 'sourceUrl'>;
@@ -59,6 +60,28 @@ export async function fetchDigCards(exclude: number[], limit: number): Promise<F
     sourceUrl: row.source_url,
     categoryId: row.category_id,
   }));
+}
+
+// More than there are start cards.
+const ALL_STARTS = 1000;
+
+/** Start cards that have a sentence for the daily notification, in the order of fetchDigCards. */
+export async function fetchDailyDigs(): Promise<DailyDig[]> {
+  const [cards, daily] = await Promise.all([
+    fetchDigCards([], ALL_STARTS),
+    supabase
+      .from('dig_starts')
+      .select('article_pageid, daily_door_pageid, dig_doors!dig_starts_daily_door_fkey(hook)')
+      .eq('lang', 'en')
+      .not('daily_door_pageid', 'is', null),
+  ]);
+  if (daily.error) throw daily.error;
+  const doors = new Map(daily.data.map((row) => [row.article_pageid, row]));
+  return cards.flatMap(({ pageId, title }) => {
+    const door = doors.get(pageId);
+    if (!door?.daily_door_pageid || !door.dig_doors) return [];
+    return [{ pageId, title, doorId: door.daily_door_pageid, hook: door.dig_doors.hook }];
+  });
 }
 
 /** The cards that show the Dig row. */

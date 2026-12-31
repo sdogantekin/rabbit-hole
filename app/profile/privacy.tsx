@@ -3,9 +3,11 @@ import { useRef, useState } from 'react';
 import { Alert, Modal, Platform, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ToggleRow } from '@/components/profile/ToggleRow';
 import { colors, fonts } from '@/constants/theme';
 import { t } from '@/lib/localization';
 import { supabase } from '@/lib/supabase/client';
+import { resetDailyDigStore } from '@/lib/store/daily-dig-store';
 import { useAuthStore } from '@/lib/store/auth-store';
 import { useHintsStore } from '@/lib/store/hints-store';
 import { hasAppleAccount, requestAppleAuthorizationCode } from '@/lib/supabase/queries/apple-auth';
@@ -51,7 +53,9 @@ export default function Privacy() {
   const deleteWith = (appleAuthorizationCode: string | undefined) => {
     deleteAccount.mutate(appleAuthorizationCode, {
       onSuccess: async ({ appleRevoked }) => {
+        // Signing out also cancels the planned notifications (app/_layout.tsx).
         await supabase.auth.signOut();
+        resetDailyDigStore();
         router.replace('/(onboarding)/intro');
         if (!appleRevoked) Alert.alert(t('privacy.appleNotRevokedTitle'), t('privacy.appleNotRevokedBody'));
       },
@@ -170,53 +174,3 @@ const styles = {
   confirmButton: { flex: 1, padding: 14, borderRadius: 14, alignItems: 'center' as const },
   confirmButtonText: { fontFamily: fonts.sansSemiBold, fontSize: 14.5 },
 };
-
-interface ToggleRowProps {
-  label: string;
-  body: string;
-  value: boolean;
-  onToggle: () => void;
-  showBorder?: boolean;
-}
-
-function ToggleRow({ label, body, value, onToggle, showBorder }: ToggleRowProps) {
-  return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        padding: 16,
-        borderBottomWidth: showBorder ? 1 : 0,
-        borderBottomColor: colors.neutralWash,
-      }}
-    >
-      <View style={{ flex: 1, paddingRight: 12 }}>
-        <Text style={{ fontFamily: fonts.sansSemiBold, fontSize: 14, color: colors.ink }}>{label}</Text>
-        <Text style={{ fontFamily: fonts.sans, fontSize: 11.5, color: colors.inkMuted, marginTop: 2 }}>{body}</Text>
-      </View>
-      <Pressable
-        onPress={onToggle}
-        accessibilityRole="switch"
-        accessibilityState={{ checked: value }}
-        style={{
-          width: 44,
-          height: 26,
-          borderRadius: 100,
-          backgroundColor: value ? colors.accent : colors.neutralWashStrong,
-          justifyContent: 'center',
-        }}
-      >
-        <View
-          style={{
-            width: 22,
-            height: 22,
-            borderRadius: 11,
-            backgroundColor: '#fff',
-            marginLeft: value ? 20 : 2,
-          }}
-        />
-      </Pressable>
-    </View>
-  );
-}

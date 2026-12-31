@@ -1,4 +1,5 @@
 import type { ExpoConfig } from 'expo/config';
+import { AndroidConfig, withAndroidManifest, withEntitlementsPlist } from 'expo/config-plugins';
 
 const requiredEnvVars = ['EXPO_PUBLIC_SUPABASE_URL', 'EXPO_PUBLIC_SUPABASE_ANON_KEY'] as const;
 
@@ -14,7 +15,7 @@ const googleIosUrlScheme = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?.split('
 const config: ExpoConfig = {
   name: 'RabbitHole',
   slug: 'rabbit-hole',
-  version: '1.2.0',
+  version: '1.3.0',
   orientation: 'portrait',
   icon: './assets/icon.png',
   scheme: 'rabbithole',
@@ -147,6 +148,10 @@ const config: ExpoConfig = {
         cameraPermission: 'Let RabbitHole use your camera to take a profile picture.',
       },
     ],
+    [
+      'expo-notifications',
+      { icon: './assets/notification-icon.png', color: '#2f6a4a', enableBackgroundRemoteNotifications: false },
+    ],
     '@react-native-google-signin/google-signin',
     // iOS only: Firebase comes from CocoaPods as static frameworks, and without the part that reads
     // the advertising identifier.
@@ -159,4 +164,22 @@ const config: ExpoConfig = {
   ],
 };
 
-export default config;
+// The daily notification is planned on the phone. expo-notifications also prepares the app for push
+// messages; without these two, iOS builds would need Apple's push permission and Firebase would
+// fetch a push token on Android.
+function withoutPush(expoConfig: ExpoConfig): ExpoConfig {
+  const withoutEntitlement = withEntitlementsPlist(expoConfig, (ios) => {
+    delete ios.modResults['aps-environment'];
+    return ios;
+  });
+  return withAndroidManifest(withoutEntitlement, (android) => {
+    AndroidConfig.Manifest.addMetaDataItemToMainApplication(
+      AndroidConfig.Manifest.getMainApplicationOrThrow(android.modResults),
+      'firebase_messaging_auto_init_enabled',
+      'false',
+    );
+    return android;
+  });
+}
+
+export default withoutPush(config);

@@ -81,6 +81,23 @@ export const en = {
     photoCredits: 'Photos: {{credits}}',
     rabbitCredit: 'Rabbit: Delapouite, CC BY 3.0',
   },
+  dailyDig: {
+    title: 'Daily dig',
+    body: 'One surprising link a day, only on days you haven’t opened the app.',
+    timeTitle: 'When',
+    off: 'Off',
+    times: { morning: 'Morning 8:30', midday: 'Midday 12:30', evening: 'Evening 19:00' },
+    blockedBody: 'Notifications are off for RabbitHole in your phone’s settings, so nothing can arrive.',
+    openSettingsCta: 'Open phone settings',
+    doneCta: 'Done',
+    sampleCta: 'Send a sample in 10 seconds (dev)',
+    prompt: {
+      title: 'One surprising link a day?',
+      body: 'We’ll only send it on days you haven’t opened the app.',
+      yesCta: 'Yes, send me one',
+      notNowCta: 'Not now',
+    },
+  },
   reader: {
     readOnWikipediaCta: 'Read on Wikipedia',
     loading: 'Loading article…',

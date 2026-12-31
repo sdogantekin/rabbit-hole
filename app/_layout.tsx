@@ -23,8 +23,11 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AnalyticsConsentSync } from '@/components/app-shell/AnalyticsConsentSync';
+import { DailyDigSync } from '@/components/app-shell/DailyDigSync';
 import { SplashScreenMimic } from '@/components/app-shell/SplashScreenMimic';
+import { DailyDigPrompt } from '@/components/dig/DailyDigPrompt';
 import { CelebrationSheet } from '@/components/gamification/CelebrationSheet';
+import { stopDailyDig } from '@/lib/daily-dig';
 import { supabase } from '@/lib/supabase/client';
 import { useAuthStore } from '@/lib/store/auth-store';
 import { useFeedStore } from '@/lib/store/feed-store';
@@ -77,7 +80,10 @@ export default function RootLayout() {
       setSession(session);
       // The deck lives in memory across accounts. Left over, the next user would swipe the
       // previous one's cards and then get stuck: Feed only loads when it mounts with an empty deck.
-      if (event === 'SIGNED_OUT') useFeedStore.getState().reset();
+      if (event === 'SIGNED_OUT') {
+        useFeedStore.getState().reset();
+        stopDailyDig();
+      }
     });
     return () => subscription.unsubscribe();
   }, [setSession]);
@@ -123,6 +129,8 @@ export default function RootLayout() {
             <Stack.Screen name="dig/[id]" options={{ presentation: 'transparentModal' }} />
           </Stack>
           <CelebrationSheet />
+          <DailyDigPrompt />
+          <DailyDigSync />
           <AnalyticsConsentSync />
         </QueryClientProvider>
       </SafeAreaProvider>

@@ -1,8 +1,9 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 
 import { DigJourney } from '@/components/dig/DigJourney';
 import { DIG_ENABLED, DIG_MAX_DEPTH } from '@/constants/dig';
+import { askDailyDigSoon } from '@/lib/daily-dig';
 import { requestReviewSoon } from '@/lib/review';
 import { useAuthStore } from '@/lib/store/auth-store';
 import { useFeedStore } from '@/lib/store/feed-store';
@@ -10,14 +11,17 @@ import { useOnboardingStore } from '@/lib/store/onboarding-store';
 import { useDigPathQuery } from '@/lib/supabase/queries/dig';
 import { useArticleCacheQuery } from '@/lib/supabase/queries/feed';
 
-// Opened from the feed, or from a shared trail's link (app/+native-intent.ts).
+// Opened from the feed, from a shared trail's link (app/+native-intent.ts), or from the daily
+// notification (components/app-shell/DailyDigSync.tsx).
 export default function DigScreen() {
-  const params = useLocalSearchParams<{ id: string; to?: string; from?: string; x?: string; y?: string }>();
+  const params = useLocalSearchParams<{ id: string; to?: string; from?: string; door?: string; x?: string; y?: string }>();
   const pageId = Number(params.id);
   // Where the friend who shared the link ended up.
   const friendEndId = Number(params.to) || undefined;
-  const source = params.from === 'row' || params.from === 'pull' ? params.from : 'link';
-  const isFromFeed = source !== 'link';
+  const source = params.from === 'row' || params.from === 'pull' || params.from === 'daily' ? params.from : 'link';
+  const isFromFeed = source === 'row' || source === 'pull';
+  // The door the notification was about.
+  const firstDoorId = Number(params.door) || undefined;
   const router = useRouter();
   const session = useAuthStore((s) => s.session);
   const isInitializing = useAuthStore((s) => s.isInitializing);
@@ -25,6 +29,13 @@ export default function DigScreen() {
   const advanceFeed = useFeedStore((state) => state.advance);
   const article = useArticleCacheQuery(pageId);
   const doors = useDigPathQuery(pageId);
+
+  const doorsByArticle = useMemo(() => {
+    const own = doors.data?.get(pageId);
+    const first = own?.find((door) => door.article.pageId === firstDoorId);
+    if (!doors.data || !own || !first) return doors.data;
+    return new Map(doors.data).set(pageId, [first, ...own.filter((door) => door !== first)]);
+  }, [doors.data, pageId, firstDoorId]);
 
   // No session yet: remember the card so onboarding ends here, like a shared quiz does.
   useEffect(() => {
@@ -50,7 +61,8 @@ export default function DigScreen() {
 
   const leave = (deepest: number) => {
     const isBackToFeed = isFromFeed || !router.canGoBack();
-    if (deepest === DIG_MAX_DEPTH && isBackToFeed) requestReviewSoon();
+    // One question at a time.
+    if (isBackToFeed && !askDailyDigSoon(deepest) && deepest === DIG_MAX_DEPTH) requestReviewSoon();
     if (router.canGoBack()) router.back();
     else router.replace('/(tabs)/feed');
   };
@@ -66,7 +78,7 @@ export default function DigScreen() {
         thumbnailUrl: article.data.thumbnail_url,
         sourceUrl: article.data.source_url,
       }}
-      doorsByArticle={doors.data}
+      doorsByArticle={doorsByArticle}
       friendEndId={friendEndId}
       onRetryDoors={doors.isError ? doors.refetch : undefined}
       source={source}

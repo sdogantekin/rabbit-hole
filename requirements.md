@@ -116,10 +116,12 @@ Directly comparable apps already exist: **WikiTok**, **WikiUp**, and **WikiScrol
   - `swipe`: direction, category_id, had_dig (the card could be dug into), via_dig (the like came
     from digging)
   - `quiz_completed`: score, total_questions, xp_awarded, shared (someone else's quiz)
-  - `dig_opened`: source (row, pull, link)
+  - `dig_opened`: source (row, pull, link, daily)
   - `dig_door_opened`: depth (1-3), position (1-3)
   - `dig_finished`: depth (0-3, the deepest step reached), reason (bottom, dead_end, finish, back),
     shared (the share sheet was open, not that anything was sent). Once per dig, on leaving it
+  - `daily_dig_set`: state (on, off, declined), place (prompt, settings). "off" from the prompt means yes to our
+    question but no to the system's. The chosen time isn't sent
 - Exact free-tier swipe/quiz limits for the eventual premium tier
 - Whether Google/Apple sign-in or email-first is the v1 default
 - Success metric baselines (can't be set until there's usage data; don't publish a target number before then)

@@ -5,6 +5,7 @@ import { trackEvent } from '@/lib/analytics';
 import { supabase } from '@/lib/supabase/client';
 import { fetchDigCards } from '@/lib/supabase/queries/dig';
 import { useBadgeCelebrationStore } from '@/lib/store/badge-celebration-store';
+import { useDailyDigStore } from '@/lib/store/daily-dig-store';
 import { useLevelUpStore } from '@/lib/store/level-up-store';
 import { getLocalTimezone } from '@/lib/timezone';
 
@@ -46,12 +47,17 @@ async function fetchFeedCards(batchSize: number): Promise<FeedCard[]> {
 // loaded, the feed goes on without them.
 async function fetchNextBatch({ batchSize, deckPageIds }: NextBatchInput): Promise<FeedCard[]> {
   if (!DIG_ENABLED) return fetchFeedCards(batchSize);
-  const [cards, digCards] = await Promise.all([
+  const plannedPageIds = () => useDailyDigStore.getState().plan.map((dig) => dig.pageId);
+  const [cards, foundDigCards] = await Promise.all([
     fetchFeedCards(batchSize),
-    fetchDigCards(deckPageIds, Math.round(batchSize / (DIG_CARD_INTERVAL - 1))).catch(() => []),
+    fetchDigCards([...deckPageIds, ...plannedPageIds()], Math.round(batchSize / (DIG_CARD_INTERVAL - 1))).catch(() => []),
   ]);
+  // Cards waiting for their daily notification stay out of the feed. Looked at again here, because
+  // the plan is made while the first cards load.
+  const planned = new Set(plannedPageIds());
+  const digCards = foundDigCards.filter((card) => !planned.has(card.pageId));
   const digPageIds = new Set(digCards.map((card) => card.pageId));
-  const mixed = cards.filter((card) => !digPageIds.has(card.pageId));
+  const mixed = cards.filter((card) => !digPageIds.has(card.pageId) && !planned.has(card.pageId));
   digCards.forEach((card, i) => mixed.splice(DIG_FIRST_CARD_INDEX + i * DIG_CARD_INTERVAL, 0, card));
   return mixed;
 }
