@@ -45,6 +45,11 @@ export const en = {
       like: 'LIKED',
       skip: 'PASS',
     },
+    firstQuiz: {
+      title: 'Your first quiz is ready',
+      body: 'Made from the articles you liked.',
+      cta: 'Try it',
+    },
     hint: {
       pass: 'Pass',
       like: 'Like',

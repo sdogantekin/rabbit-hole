@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import type { DigOrigin } from '@/components/dig/DigRow';
+import { FirstQuizHint } from '@/components/quiz/FirstQuizHint';
 import { SwipeControls } from '@/components/swipe-deck/SwipeControls';
 import { SwipeDeck, type SwipeDeckHandle } from '@/components/swipe-deck/SwipeDeck';
 import { DIG_PREFETCH_COUNT } from '@/constants/dig';
@@ -233,6 +234,7 @@ export default function Feed() {
         onLike={() => handleButtonSwipe('like')}
         disabled={isButtonSwipePending}
       />
+      <FirstQuizHint />
     </View>
   );
 }

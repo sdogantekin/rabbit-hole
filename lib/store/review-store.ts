@@ -10,6 +10,8 @@ interface ReviewStoreState {
   lastRequestAt: number | null;
   /** This session only. */
   hadError: boolean;
+  /** From asking until the next swipe, because nothing tells when the rating window closes. */
+  isAsking: boolean;
   markOpened: () => void;
   markSwiped: () => void;
   markRequested: () => void;
@@ -25,12 +27,13 @@ export const useReviewStore = create<ReviewStoreState>()(
       swipes: 0,
       lastRequestAt: null,
       hadError: false,
+      isAsking: false,
       markOpened: () => {
         const today = new Date().toDateString();
         set((state) => (state.lastOpenDay === today ? state : { openDays: state.openDays + 1, lastOpenDay: today }));
       },
-      markSwiped: () => set((state) => ({ swipes: state.swipes + 1 })),
-      markRequested: () => set({ lastRequestAt: Date.now() }),
+      markSwiped: () => set((state) => ({ swipes: state.swipes + 1, isAsking: false })),
+      markRequested: () => set({ lastRequestAt: Date.now(), isAsking: true }),
       markError: () => set({ hadError: true }),
     }),
     {

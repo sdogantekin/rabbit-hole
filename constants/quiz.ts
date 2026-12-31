@@ -8,6 +8,9 @@
 // not only when sought out" intent.
 export const MIN_LIKES_TO_UNLOCK_QUIZ = 5;
 
+// The "first quiz is ready" message leaves the feed after this many cards.
+export const FIRST_QUIZ_HINT_CARDS = 3;
+
 // design.md §5: "the extracts of the last 10-15 liked articles."
 export const MAX_ARTICLES_FOR_QUIZ = 15;
 
