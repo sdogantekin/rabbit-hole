@@ -57,6 +57,7 @@
     display: block; padding: 15px 20px; border-radius: 14px;
     font-size: 0.95rem; font-weight: 600; text-decoration: none;
   }
+  [hidden] { display: none !important; }
   a.primary { background: var(--accent); color: #fff; }
   a.secondary { background: transparent; color: var(--ink); border: 1.5px solid var(--border); }
   footer { margin-top: 28px; font-size: 0.75rem; color: var(--muted); }
@@ -74,7 +75,8 @@
   <!-- href is filled in by script below once we have the id; hidden until then so a visitor
        never sees a button that would open the app to nothing. -->
   <a class="btn primary" id="open" hidden>Open in RabbitHole</a>
-  <a class="btn secondary" href="https://play.google.com/store/apps/details?id=com.sdogantekin.rabbithole">Get RabbitHole on Google Play</a>
+  <a class="btn secondary" id="play" href="https://play.google.com/store/apps/details?id=com.sdogantekin.rabbithole">Get RabbitHole on Google Play</a>
+  <p id="iphone" hidden>No app yet? RabbitHole isn't on the App Store yet.</p>
 </div>
 
 <footer>Article content via <a href="https://en.wikipedia.org">Wikipedia</a>, CC BY-SA</footer>
@@ -83,12 +85,20 @@
   // With Android App Links verified (see .well-known/assetlinks.json on this domain), an
   // installed app intercepts this URL before the page is ever fetched — so reaching this
   // page usually means the app is NOT installed. The button is kept for the cases that slip
-  // through: verification pending just after install, desktop browsers, and iOS later.
+  // through: verification pending just after install, desktop browsers, and iPhone apps
+  // that open links in a browser of their own.
   var id = new URLSearchParams(location.search).get('id');
   if (id && /^[0-9a-fA-F-]{36}$/.test(id)) {
     var open = document.getElementById('open');
     open.href = 'rabbithole://shared-quiz/' + id;
     open.hidden = false;
+  }
+
+  // Google Play is no use on an iPhone or iPad (an iPad calls itself a Mac, but has a touch screen).
+  var agent = navigator.userAgent;
+  if (/iPhone|iPad|iPod/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1)) {
+    document.getElementById('play').hidden = true;
+    document.getElementById('iphone').hidden = false;
   }
 </script>
 
