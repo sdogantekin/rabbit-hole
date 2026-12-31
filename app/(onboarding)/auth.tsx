@@ -114,6 +114,8 @@ export default function Auth() {
             borderColor: colors.border,
             paddingVertical: 16,
             marginBottom: 12,
+            // As prominent as Apple's button.
+            ...(Platform.OS === 'ios' && { borderWidth: 1, borderColor: '#000', backgroundColor: '#fff' }),
           }}
         >
           <Ionicons name="logo-google" size={18} color={colors.ink} />

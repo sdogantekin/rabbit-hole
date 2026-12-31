@@ -1,6 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
 import { useRef } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -161,8 +161,14 @@ export function DigLevel({
       )}
 
       {/* Behind Android's navigation buttons: a lighter tone of the page, because the buttons stay
-          dark. On Android 11-14 the system ignores expo-navigation-bar's request for light ones. */}
-      <View style={{ height: insets.bottom, backgroundColor: palette.layers[1] }} />
+          dark. On Android 11-14 the system ignores expo-navigation-bar's request for light ones. iPhones have no
+          buttons there. */}
+      <View
+        style={{
+          height: insets.bottom,
+          backgroundColor: Platform.OS === 'ios' ? palette.background : palette.layers[1],
+        }}
+      />
     </View>
   );
 }
