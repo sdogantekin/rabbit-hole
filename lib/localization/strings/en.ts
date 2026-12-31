@@ -114,6 +114,13 @@ export const en = {
     viewLeaderboardCta: 'View leaderboard',
     leaderboardLoading: 'Loading scores…',
     leaderboardCta: 'Leaderboard ›',
+    nameSheet: {
+      title: 'Show your name to friends?',
+      body: 'Everyone who plays the same quiz sees it on the leaderboard. Otherwise they see “A player”. You can change this in Privacy & consent.',
+      showCta: 'Show my name',
+      notNowCta: 'Not now',
+      error: "Couldn't save this. Please try again.",
+    },
     youLabel: 'You',
     anonymousPlayerLabel: 'A player',
     closeCta: 'Close',

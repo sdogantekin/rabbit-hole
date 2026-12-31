@@ -20,6 +20,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SavedArticleRow } from '@/components/profile/SavedArticleRow';
 import { BADGE_ICONS } from '@/constants/badge-icons';
 import { getCategoryColor } from '@/constants/category-colors';
+import { DISPLAY_NAME_MAX_LENGTH, DISPLAY_NAME_MIN_LENGTH } from '@/constants/display-name';
 import { Ionicons } from '@/constants/icons';
 import { INTEREST_CATEGORIES } from '@/constants/interest-categories';
 import { appleButtonHeight, appleButtonText, colors, fonts } from '@/constants/theme';
@@ -38,9 +39,6 @@ import { useSavedArticlesQuery } from '@/lib/supabase/queries/saved-articles';
 import { useInterestWeightsQuery } from '@/lib/supabase/queries/user-interests';
 
 const LIKED_PREVIEW_COUNT = 6;
-// gamification.md D22: kept short so a name reads well on a leaderboard row.
-const DISPLAY_NAME_MIN_LENGTH = 2;
-const DISPLAY_NAME_MAX_LENGTH = 24;
 // gamification.md D9/D10: matches `level = 1 + floor(discovery_score / 100)` — the only
 // other place this number appears. Linear for launch; a curve later only touches this line.
 const XP_PER_LEVEL = 100;

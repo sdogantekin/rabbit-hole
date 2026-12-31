@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { LeaderboardNameSheet } from '@/components/quiz/LeaderboardNameSheet';
 import { LeaderboardSheet } from '@/components/quiz/LeaderboardSheet';
 import { QuizQuestionCard } from '@/components/quiz/QuizQuestionCard';
 import { QuizSummaryCard } from '@/components/quiz/QuizSummaryCard';
@@ -15,6 +16,7 @@ import { useAuthStore } from '@/lib/store/auth-store';
 import { useOnboardingStore } from '@/lib/store/onboarding-store';
 import { useQuizStore } from '@/lib/store/quiz-store';
 import { useCompleteSharedQuizMutation, useSharedQuizQuery } from '@/lib/supabase/queries/shared-quiz';
+import { useLeaderboardNameAsk } from '@/lib/use-leaderboard-name-ask';
 
 export default function SharedQuiz() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -43,6 +45,7 @@ export default function SharedQuiz() {
   const finish = useQuizStore((s) => s.finish);
   const reset = useQuizStore((s) => s.reset);
 
+  const { askName, sheetProps } = useLeaderboardNameAsk(userId);
   const [leaderboardOpen, setLeaderboardOpen] = useState(false);
 
   // Fresh navigation to a different shared quiz than whatever the (global) store last held —
@@ -78,7 +81,8 @@ export default function SharedQuiz() {
 
   const handlePlay = () => {
     if (!data) return;
-    startSharedQuiz(data.sharedQuizId, data.questions);
+    // Before the quiz, because playing it puts the user on the leaderboard.
+    askName(() => startSharedQuiz(data.sharedQuizId, data.questions));
   };
 
   const handleNext = () => {
@@ -180,6 +184,7 @@ export default function SharedQuiz() {
         title={title}
         onClose={() => setLeaderboardOpen(false)}
       />
+      <LeaderboardNameSheet {...sheetProps} />
     </View>
   );
 }

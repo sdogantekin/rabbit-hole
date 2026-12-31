@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
+import { LeaderboardNameSheet } from '@/components/quiz/LeaderboardNameSheet';
 import { LeaderboardSheet } from '@/components/quiz/LeaderboardSheet';
 import { MyQuizRow } from '@/components/quiz/MyQuizRow';
 import { QuizHomeCard } from '@/components/quiz/QuizHomeCard';
@@ -19,6 +20,7 @@ import { useMyQuizzesQuery } from '@/lib/supabase/queries/my-quizzes';
 import { useCompleteQuizMutation, useGenerateQuizMutation } from '@/lib/supabase/queries/quiz';
 import { useSavedArticlesQuery } from '@/lib/supabase/queries/saved-articles';
 import { usePlayedSharedQuizzesQuery } from '@/lib/supabase/queries/shared-quiz';
+import { useLeaderboardNameAsk } from '@/lib/use-leaderboard-name-ask';
 import { useRefreshOnReturn } from '@/lib/use-refresh-on-return';
 import { useShareQuiz } from '@/lib/use-share-quiz';
 
@@ -41,6 +43,7 @@ export default function Quiz() {
   const generateQuiz = useGenerateQuizMutation();
   const completeQuiz = useCompleteQuizMutation(userId);
   const { shareQuiz, isSharing, shareFailed } = useShareQuiz(userId);
+  const { askName, sheetProps } = useLeaderboardNameAsk(userId);
 
   const stage = useQuizStore((s) => s.stage);
   const mode = useQuizStore((s) => s.mode);
@@ -97,13 +100,17 @@ export default function Quiz() {
     reset();
   };
 
-  const handleShare = () => {
+  const handleShare = async () => {
     if (!quizSessionId || !result) return;
-    shareQuiz({ quizSessionId, score: result.score, totalQuestions: result.totalQuestions });
+    if (await shareQuiz({ quizSessionId, score: result.score, totalQuestions: result.totalQuestions })) askName();
   };
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.appBackground }} contentContainerStyle={{ padding: 20, gap: 22 }}>
+    <ScrollView
+      style={{ flex: 1, backgroundColor: colors.appBackground }}
+      contentContainerStyle={{ padding: 20, gap: 22 }}
+      // Without this, the first tap on a button in the name sheet only closes the keyboard.
+      keyboardShouldPersistTaps="handled">
       {showHomeContent ? (
         <>
           <QuizHomeCard
@@ -225,6 +232,7 @@ export default function Quiz() {
         title={leaderboardTarget?.title ?? ''}
         onClose={() => setLeaderboardTarget(null)}
       />
+      <LeaderboardNameSheet {...sheetProps} />
     </ScrollView>
   );
 }

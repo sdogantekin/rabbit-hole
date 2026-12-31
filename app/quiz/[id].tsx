@@ -2,6 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { LeaderboardNameSheet } from '@/components/quiz/LeaderboardNameSheet';
 import { LeaderboardRows } from '@/components/quiz/LeaderboardRows';
 import { QuizListStatus } from '@/components/quiz/QuizListStatus';
 import { ReviewQuestionCard } from '@/components/quiz/ReviewQuestionCard';
@@ -11,6 +12,7 @@ import { formatDate, t } from '@/lib/localization';
 import { useAuthStore } from '@/lib/store/auth-store';
 import { useQuizReviewQuery } from '@/lib/supabase/queries/my-quizzes';
 import { useLeaderboardQuery } from '@/lib/supabase/queries/shared-quiz';
+import { useLeaderboardNameAsk } from '@/lib/use-leaderboard-name-ask';
 import { useRefreshOnReturn } from '@/lib/use-refresh-on-return';
 import { useShareQuiz } from '@/lib/use-share-quiz';
 
@@ -23,6 +25,7 @@ export default function QuizReviewScreen() {
   const { data: quiz, isError, isFetching, refetch } = useQuizReviewQuery(id, userId);
   const leaderboard = useLeaderboardQuery(quiz?.sharedQuizId ?? undefined, userId);
   const { shareQuiz, isSharing, shareFailed } = useShareQuiz(userId);
+  const { askName, sheetProps } = useLeaderboardNameAsk(userId);
   useRefreshOnReturn('quiz-review', 'shared-quiz-leaderboard');
 
   const friendsHavePlayed = leaderboard.data?.some((row) => !row.isYou);
@@ -52,14 +55,15 @@ export default function QuizReviewScreen() {
 
             <View style={{ gap: 8 }}>
               <Pressable
-                onPress={() =>
-                  shareQuiz({
+                onPress={async () => {
+                  const shared = await shareQuiz({
                     quizSessionId: id,
                     sharedQuizId: quiz.sharedQuizId,
                     score: quiz.score,
                     totalQuestions: quiz.totalQuestions,
-                  })
-                }
+                  });
+                  if (shared) askName();
+                }}
                 disabled={isSharing}
                 style={styles.shareButton}
               >
@@ -103,6 +107,8 @@ export default function QuizReviewScreen() {
           </>
         ) : null}
       </ScrollView>
+
+      <LeaderboardNameSheet {...sheetProps} />
     </View>
   );
 }

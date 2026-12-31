@@ -27,7 +27,7 @@ Section 9 collects every open decision in one numbered list.
 | Badges | derived, not stored | computed live in `lib/badges.ts` from likes/streak/XP/last quiz | nobody — recomputed on every profile render |
 | Quiz sessions + answers | one row per quiz, one per question | `quiz_sessions`, `quiz_questions` | `generate-quiz`, `complete-quiz` |
 | Shared quizzes + plays | one share per completed quiz, one play per (share, player) | `shared_quizzes`, `quiz_plays` | `share-quiz`, `complete-shared-quiz` |
-| Leaderboard opt-in | boolean, default off | `profiles.leaderboard_opt_in` | user, from Privacy & consent screen |
+| Leaderboard opt-in | boolean, default off | `profiles.leaderboard_opt_in` | user, from Privacy & consent screen, or asked once at the first shared quiz |
 
 Two things worth internalizing from this table:
 

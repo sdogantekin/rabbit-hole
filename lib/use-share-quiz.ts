@@ -19,20 +19,24 @@ export function useShareQuiz(userId: string | undefined) {
   const [isSharing, setIsSharing] = useState(false);
   const [shareFailed, setShareFailed] = useState(false);
 
+  /** False when it failed, or when the user closed the share sheet (only iOS can tell). */
   const shareQuiz = async ({ quizSessionId, sharedQuizId, score, totalQuestions }: ShareQuizInput) => {
     setIsSharing(true);
+    let shared = false;
     setShareFailed(false);
     try {
       const id = sharedQuizId ?? (await mutateAsync(quizSessionId)).sharedQuizId;
       const message = t('quiz.shareMessage', { score, total: totalQuestions });
       // Closing the share sheet resolves normally, so a rejection is a real failure.
-      await Share.share({ message: `${message} ${SHARED_QUIZ_LINK_BASE}?id=${id}` });
+      const { action } = await Share.share({ message: `${message} ${SHARED_QUIZ_LINK_BASE}?id=${id}` });
+      shared = action === Share.sharedAction;
     } catch (err) {
       console.error('[quiz] share failed', err);
       setShareFailed(true);
       useReviewStore.getState().markError();
     }
     setIsSharing(false);
+    return shared;
   };
 
   return { shareQuiz, isSharing, shareFailed };

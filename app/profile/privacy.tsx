@@ -7,6 +7,7 @@ import { colors, fonts } from '@/constants/theme';
 import { t } from '@/lib/localization';
 import { supabase } from '@/lib/supabase/client';
 import { useAuthStore } from '@/lib/store/auth-store';
+import { useHintsStore } from '@/lib/store/hints-store';
 import { hasAppleAccount, requestAppleAuthorizationCode } from '@/lib/supabase/queries/apple-auth';
 import { useDeleteAccountMutation, useProfileQuery, useUpdateProfileMutation } from '@/lib/supabase/queries/profile';
 
@@ -77,7 +78,11 @@ export default function Privacy() {
           label={t('privacy.leaderboardLabel')}
           body={t('privacy.leaderboardBody')}
           value={profile?.leaderboard_opt_in ?? false}
-          onToggle={() => updateProfile.mutate({ leaderboard_opt_in: !(profile?.leaderboard_opt_in ?? false) })}
+          onToggle={() => {
+            // Whoever sets this here doesn't have to be asked at a quiz any more.
+            if (userId) useHintsStore.getState().markNameAsked(userId);
+            updateProfile.mutate({ leaderboard_opt_in: !(profile?.leaderboard_opt_in ?? false) });
+          }}
         />
       </View>
 
