@@ -9,6 +9,7 @@ import { colors, fonts } from '@/constants/theme';
 import { t } from '@/lib/localization';
 import { useAuthStore } from '@/lib/store/auth-store';
 import { useMyQuizzesQuery } from '@/lib/supabase/queries/my-quizzes';
+import { useNewQuizPlays } from '@/lib/use-new-quiz-plays';
 import { useRefreshOnReturn } from '@/lib/use-refresh-on-return';
 
 export default function QuizHistory() {
@@ -16,6 +17,7 @@ export default function QuizHistory() {
   const insets = useSafeAreaInsets();
   const session = useAuthStore((s) => s.session);
   const { data: quizzes = [], isError, isLoading, isFetching, refetch } = useMyQuizzesQuery(session?.user.id);
+  const countNewPlays = useNewQuizPlays(session?.user.id);
   useRefreshOnReturn('my-quizzes');
 
   return (
@@ -47,7 +49,12 @@ export default function QuizHistory() {
           <Text style={{ fontFamily: fonts.sans, fontSize: 13, color: colors.inkMuted }}>{t('quiz.listLoading')}</Text>
         ) : null}
         {quizzes.map((quiz) => (
-          <MyQuizRow key={quiz.quizSessionId} quiz={quiz} onPress={() => router.push(`/quiz/${quiz.quizSessionId}`)} />
+          <MyQuizRow
+            key={quiz.quizSessionId}
+            quiz={quiz}
+            newPlays={countNewPlays(quiz)}
+            onPress={() => router.push(`/quiz/${quiz.quizSessionId}`)}
+          />
         ))}
       </ScrollView>
     </View>

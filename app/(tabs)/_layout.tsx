@@ -1,4 +1,5 @@
 import { Redirect, Tabs } from 'expo-router';
+import { useEffect } from 'react';
 import { View } from 'react-native';
 
 import { AppHeader } from '@/components/app-shell/AppHeader';
@@ -7,13 +8,28 @@ import { colors, fonts } from '@/constants/theme';
 import { t } from '@/lib/localization';
 import { useAuthStore } from '@/lib/store/auth-store';
 import { useHintsStore } from '@/lib/store/hints-store';
+import { useMyQuizzesQuery } from '@/lib/supabase/queries/my-quizzes';
+import { useNewQuizPlays } from '@/lib/use-new-quiz-plays';
+import { useRefreshOnReturn } from '@/lib/use-refresh-on-return';
 
 export default function TabsLayout() {
   const session = useAuthStore((state) => state.session);
   const userId = session?.user.id;
   // Comes with the "first quiz is ready" message (components/quiz/FirstQuizHint.tsx) and outlasts it.
-  const hasQuizDot = useHintsStore((state) => !!userId && state.firstQuizHint[userId] === 'shown');
+  const hasFirstQuizDot = useHintsStore((state) => !!userId && state.firstQuizHint[userId] === 'shown');
   const markQuizTabOpened = useHintsStore((state) => state.markQuizTabOpened);
+
+  // Friends played a shared quiz: the dot stays until that quiz is opened.
+  const isHintsLoaded = useHintsStore((state) => state.isLoaded);
+  const syncQuizPlays = useHintsStore((state) => state.syncQuizPlays);
+  const { data: myQuizzes } = useMyQuizzesQuery(userId);
+  const countNewPlays = useNewQuizPlays(userId);
+  useRefreshOnReturn('my-quizzes');
+  useEffect(() => {
+    if (isHintsLoaded && userId && myQuizzes) syncQuizPlays(userId, myQuizzes);
+  }, [isHintsLoaded, userId, myQuizzes, syncQuizPlays]);
+
+  const hasQuizDot = hasFirstQuizDot || countNewPlays(...(myQuizzes ?? [])) > 0;
 
   if (!session) {
     return <Redirect href="/(onboarding)/intro" />;

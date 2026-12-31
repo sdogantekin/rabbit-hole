@@ -21,6 +21,7 @@ import { useCompleteQuizMutation, useGenerateQuizMutation } from '@/lib/supabase
 import { useSavedArticlesQuery } from '@/lib/supabase/queries/saved-articles';
 import { usePlayedSharedQuizzesQuery } from '@/lib/supabase/queries/shared-quiz';
 import { useLeaderboardNameAsk } from '@/lib/use-leaderboard-name-ask';
+import { useNewQuizPlays } from '@/lib/use-new-quiz-plays';
 import { useRefreshOnReturn } from '@/lib/use-refresh-on-return';
 import { useShareQuiz } from '@/lib/use-share-quiz';
 
@@ -39,6 +40,9 @@ export default function Quiz() {
   const playedQuery = usePlayedSharedQuizzesQuery(userId);
   const myQuizzes = myQuizzesQuery.data ?? [];
   const playedSharedQuizzes = playedQuery.data ?? [];
+  const countNewPlays = useNewQuizPlays(userId);
+  // Otherwise nothing on this screen would explain the dot on the tab.
+  const newPlaysBelow = countNewPlays(...myQuizzes.slice(RECENT_QUIZZES_COUNT));
   useRefreshOnReturn('my-quizzes', 'played-shared-quizzes');
   const generateQuiz = useGenerateQuizMutation();
   const completeQuiz = useCompleteQuizMutation(userId);
@@ -128,7 +132,9 @@ export default function Quiz() {
                 <Text style={[styles.sectionTitle, { marginBottom: 0 }]}>{t('quiz.yourQuizzesTitle')}</Text>
                 {myQuizzes.length > RECENT_QUIZZES_COUNT ? (
                   <Pressable onPress={() => router.push('/quiz/history')} hitSlop={10}>
-                    <Text style={styles.listRowCta}>{t('quiz.seeAllCta')}</Text>
+                    <Text style={styles.listRowCta}>
+                      {newPlaysBelow > 0 ? t('quiz.seeAllNewCta', { count: newPlaysBelow }) : t('quiz.seeAllCta')}
+                    </Text>
                   </Pressable>
                 ) : null}
               </View>
@@ -144,6 +150,7 @@ export default function Quiz() {
                   <MyQuizRow
                     key={quiz.quizSessionId}
                     quiz={quiz}
+                    newPlays={countNewPlays(quiz)}
                     onPress={() => router.push(`/quiz/${quiz.quizSessionId}`)}
                   />
                 ))}

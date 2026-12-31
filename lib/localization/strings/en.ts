@@ -151,6 +151,8 @@ export const en = {
     noPlaysYet: 'No one has played yet',
     oneFriendPlayed: '1 friend played',
     friendsPlayed: '{{count}} friends played',
+    newPlays: '{{count}} new',
+    seeAllNewCta: 'See all · {{count}} new',
     listLoading: 'Loading…',
     listError: "Couldn't load your quizzes.",
     playedListError: "Couldn't load the quizzes you played.",

@@ -1,4 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -10,6 +11,7 @@ import { Ionicons } from '@/constants/icons';
 import { colors, fonts } from '@/constants/theme';
 import { formatDate, t } from '@/lib/localization';
 import { useAuthStore } from '@/lib/store/auth-store';
+import { useHintsStore } from '@/lib/store/hints-store';
 import { useQuizReviewQuery } from '@/lib/supabase/queries/my-quizzes';
 import { useLeaderboardQuery } from '@/lib/supabase/queries/shared-quiz';
 import { useLeaderboardNameAsk } from '@/lib/use-leaderboard-name-ask';
@@ -28,7 +30,15 @@ export default function QuizReviewScreen() {
   const { askName, sheetProps } = useLeaderboardNameAsk(userId);
   useRefreshOnReturn('quiz-review', 'shared-quiz-leaderboard');
 
-  const friendsHavePlayed = leaderboard.data?.some((row) => !row.isYou);
+  const friendCount = leaderboard.data?.filter((row) => !row.isYou).length;
+  const friendsHavePlayed = !!friendCount;
+
+  // The scores are on the screen now, so they are no longer new in the list.
+  const sharedQuizId = quiz?.sharedQuizId;
+  const markQuizPlaysSeen = useHintsStore((s) => s.markQuizPlaysSeen);
+  useEffect(() => {
+    if (userId && sharedQuizId && friendCount !== undefined) markQuizPlaysSeen(userId, sharedQuizId, friendCount);
+  }, [userId, sharedQuizId, friendCount, markQuizPlaysSeen]);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.appBackground, paddingTop: insets.top + 8 }}>
