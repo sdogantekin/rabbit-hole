@@ -18,6 +18,7 @@ export const en = {
       body: 'Create an account so your interests and progress stick around.',
       googleCta: 'Continue with Google',
       guestCta: 'Continue as guest',
+      guestError: "Couldn't start as a guest. Please try again.",
       guestDisclaimer: 'Your picks stay on this device only, unless you sign in with Google.',
       guestDisclaimerIos: 'Your picks stay on this device only, unless you sign in with Apple or Google.',
     },

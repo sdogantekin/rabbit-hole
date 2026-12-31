@@ -7,12 +7,25 @@ import { Ionicons } from '@/constants/icons';
 import { appleButtonHeight, appleButtonText, colors, fonts } from '@/constants/theme';
 import { trackEvent } from '@/lib/analytics';
 import { t } from '@/lib/localization';
+import { useAuthStore } from '@/lib/store/auth-store';
 import { usePostOnboardingHref, useOnboardingStore } from '@/lib/store/onboarding-store';
 import { useReviewStore } from '@/lib/store/review-store';
 import { supabase } from '@/lib/supabase/client';
 import { signInWithApple } from '@/lib/supabase/queries/apple-auth';
 import { signInAsGuest, signInWithGoogle } from '@/lib/supabase/queries/auth';
 import { saveUserInterests } from '@/lib/supabase/queries/user-interests';
+
+// A session made a moment ago can be refused for a second or two, when the server that checks it
+// runs slightly behind the one that made it (PGRST303, "JWT issued at future").
+async function saveFirstInterests(userId: string, categorySlugs: string[], retriesLeft = 5): Promise<void> {
+  try {
+    await saveUserInterests(userId, categorySlugs);
+  } catch (err) {
+    if (retriesLeft === 0 || (err as { code?: string }).code !== 'PGRST303') throw err;
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await saveFirstInterests(userId, categorySlugs, retriesLeft - 1);
+  }
+}
 
 export default function Auth() {
   const router = useRouter();
@@ -30,18 +43,25 @@ export default function Auth() {
     const { data } = await supabase.auth.getSession();
     const userId = data.session?.user.id;
     if (userId) {
-      await saveUserInterests(userId, selectedCategorySlugs);
+      await saveFirstInterests(userId, selectedCategorySlugs);
     }
     resetOnboarding();
     router.replace(postOnboardingHref);
   };
 
   const handleGuest = async () => {
+    setSignInError(null);
     setIsGuestSubmitting(true);
     try {
-      await signInAsGuest();
-      trackEvent('login', { method: 'guest' });
+      // A second try after a failed save keeps the guest account made by the first.
+      if (!useAuthStore.getState().session) {
+        await signInAsGuest();
+        trackEvent('login', { method: 'guest' });
+      }
       await finishOnboarding();
+    } catch {
+      useReviewStore.getState().markError();
+      setSignInError(t('onboarding.auth.guestError'));
     } finally {
       setIsGuestSubmitting(false);
     }
