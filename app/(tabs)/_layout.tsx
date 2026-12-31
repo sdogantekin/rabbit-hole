@@ -24,8 +24,10 @@ export default function TabsLayout() {
       screenOptions={{
         header: () => <AppHeader />,
         tabBarActiveTintColor: colors.ink,
-        tabBarInactiveTintColor: colors.borderStrong,
-        tabBarLabelStyle: { fontFamily: fonts.sansSemiBold, fontSize: 10.5 },
+        tabBarInactiveTintColor: colors.inkMuted,
+        tabBarLabelStyle: { fontFamily: fonts.sansSemiBold, fontSize: 11.5 },
+        // The bar has a fixed height. iOS never scales these labels either.
+        tabBarAllowFontScaling: false,
         tabBarStyle: { backgroundColor: colors.surfaceMuted, borderTopColor: colors.border },
       }}
     >
@@ -33,7 +35,9 @@ export default function TabsLayout() {
         name="feed"
         options={{
           title: t('tabs.feed'),
-          tabBarIcon: ({ color, size }) => <Ionicons name="albums-outline" size={size} color={color} />,
+          tabBarIcon: ({ color, size, focused }) => (
+            <Ionicons name={focused ? 'albums' : 'albums-outline'} size={size} color={color} />
+          ),
         }}
       />
       <Tabs.Screen
@@ -41,10 +45,14 @@ export default function TabsLayout() {
         listeners={{ focus: () => userId && markQuizTabOpened(userId) }}
         options={{
           title: t('tabs.quiz'),
-          tabBarIcon: ({ color, size }) => (
+          tabBarIcon: ({ color, size, focused }) => (
             <View>
-              <Ionicons name="school-outline" size={size} color={color} />
-              {hasQuizDot ? <View style={styles.dot} /> : null}
+              <Ionicons name={focused ? 'school' : 'school-outline'} size={size} color={color} />
+              {hasQuizDot ? (
+                <View style={styles.dotGap}>
+                  <View style={styles.dot} />
+                </View>
+              ) : null}
             </View>
           ),
         }}
@@ -53,7 +61,9 @@ export default function TabsLayout() {
         name="profile"
         options={{
           title: t('tabs.profile'),
-          tabBarIcon: ({ color, size }) => <Ionicons name="person-circle-outline" size={size} color={color} />,
+          tabBarIcon: ({ color, size, focused }) => (
+            <Ionicons name={focused ? 'person-circle' : 'person-circle-outline'} size={size} color={color} />
+          ),
         }}
       />
     </Tabs>
@@ -61,13 +71,14 @@ export default function TabsLayout() {
 }
 
 const styles = {
-  dot: {
+  // Keeps the icon's lines away from the dot.
+  dotGap: {
     position: 'absolute' as const,
-    top: 0,
-    right: -3,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: colors.accent,
+    top: -2,
+    right: -5,
+    padding: 2,
+    borderRadius: 6,
+    backgroundColor: colors.surfaceMuted,
   },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.accent },
 };
