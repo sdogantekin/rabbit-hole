@@ -61,6 +61,15 @@ export const colors = {
   quizIncorrectText: oklch(35, 0.13, 25),
 } as const;
 
+// Apple's sign-in button draws its own title and sizes it by the button's height: 16.5 points at
+// 44 (measured on iOS 18 and 27). On iPhone the buttons next to it copy both, so all look alike.
+export const appleButtonHeight = 44;
+export const appleButtonText = {
+  fontFamily: 'System',
+  fontWeight: '500',
+  fontSize: 16.5,
+} as const;
+
 export const fonts = {
   serif: 'SourceSerif4_600SemiBold',
   serifRegular: 'SourceSerif4_400Regular',

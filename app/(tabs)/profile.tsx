@@ -22,7 +22,7 @@ import { BADGE_ICONS } from '@/constants/badge-icons';
 import { getCategoryColor } from '@/constants/category-colors';
 import { Ionicons } from '@/constants/icons';
 import { INTEREST_CATEGORIES } from '@/constants/interest-categories';
-import { colors, fonts } from '@/constants/theme';
+import { appleButtonHeight, appleButtonText, colors, fonts } from '@/constants/theme';
 import { trackEvent } from '@/lib/analytics';
 import { BADGE_DEFINITIONS } from '@/lib/badges';
 import { t } from '@/lib/localization';
@@ -249,7 +249,7 @@ export default function Profile() {
               buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
               cornerRadius={14}
               onPress={() => handleLink('Apple')}
-              style={{ height: 44, opacity: isLinking ? 0.6 : 1 }}
+              style={{ height: appleButtonHeight, opacity: isLinking ? 0.6 : 1 }}
             />
           ) : null}
           <Pressable
@@ -258,7 +258,7 @@ export default function Profile() {
             style={[styles.linkGoogleButton, { opacity: isLinking ? 0.6 : 1 }]}
           >
             <Ionicons name="logo-google" size={16} color="#fff" />
-            <Text style={styles.linkGoogleButtonText}>{t('profile.linkGoogle.cta')}</Text>
+            <Text allowFontScaling={Platform.OS !== 'ios'} style={styles.linkGoogleButtonText}>{t('profile.linkGoogle.cta')}</Text>
           </Pressable>
         </View>
       ) : null}
@@ -502,8 +502,14 @@ const styles = {
     borderRadius: 14,
     backgroundColor: colors.ink,
     marginTop: 4,
+    ...(Platform.OS === 'ios' && { height: appleButtonHeight, padding: 0 }),
   },
-  linkGoogleButtonText: { fontFamily: fonts.sansSemiBold, fontSize: 14, color: '#fff' },
+  linkGoogleButtonText: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 14,
+    color: '#fff',
+    ...(Platform.OS === 'ios' && appleButtonText),
+  },
   statsRow: { flexDirection: 'row' as const, gap: 10 },
   statTile: {
     flex: 1,

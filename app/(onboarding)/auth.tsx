@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
 
 import { Ionicons } from '@/constants/icons';
-import { colors, fonts } from '@/constants/theme';
+import { appleButtonHeight, appleButtonText, colors, fonts } from '@/constants/theme';
 import { trackEvent } from '@/lib/analytics';
 import { t } from '@/lib/localization';
 import { usePostOnboardingHref, useOnboardingStore } from '@/lib/store/onboarding-store';
@@ -96,9 +96,9 @@ export default function Auth() {
           <AppleAuthentication.AppleAuthenticationButton
             buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
             buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE_OUTLINE}
-            cornerRadius={16}
+            cornerRadius={14}
             onPress={handleApple}
-            style={{ height: 53, marginBottom: 12, opacity: isAppleSubmitting ? 0.6 : 1 }}
+            style={{ height: appleButtonHeight, marginBottom: 12, opacity: isAppleSubmitting ? 0.6 : 1 }}
           />
         ) : null}
         <Pressable
@@ -115,11 +115,19 @@ export default function Auth() {
             paddingVertical: 16,
             marginBottom: 12,
             // As prominent as Apple's button.
-            ...(Platform.OS === 'ios' && { borderWidth: 1, borderColor: '#000', backgroundColor: '#fff' }),
+            ...(Platform.OS === 'ios' && {
+              height: appleButtonHeight,
+              paddingVertical: 0,
+              gap: 6,
+              borderRadius: 14,
+              borderWidth: 1,
+              borderColor: '#000',
+              backgroundColor: '#fff',
+            }),
           }}
         >
-          <Ionicons name="logo-google" size={18} color={colors.ink} />
-          <Text style={{ fontFamily: fonts.sansSemiBold, fontSize: 15, color: colors.ink }}>
+          <Ionicons name="logo-google" size={Platform.OS === 'ios' ? 16 : 18} color={colors.ink} />
+          <Text allowFontScaling={Platform.OS !== 'ios'} style={styles.buttonText}>
             {isGoogleSubmitting ? '…' : t('onboarding.auth.googleCta')}
           </Text>
         </Pressable>
@@ -137,9 +145,15 @@ export default function Auth() {
             borderWidth: 1.5,
             borderColor: colors.border,
             paddingVertical: 16,
+            ...(Platform.OS === 'ios' && {
+              height: appleButtonHeight,
+              paddingVertical: 0,
+              borderRadius: 14,
+              justifyContent: 'center',
+            }),
           }}
         >
-          <Text style={{ fontFamily: fonts.sansSemiBold, fontSize: 15, color: colors.ink }}>
+          <Text allowFontScaling={Platform.OS !== 'ios'} style={styles.buttonText}>
             {isGuestSubmitting ? '…' : t('onboarding.auth.guestCta')}
           </Text>
         </Pressable>
@@ -152,3 +166,12 @@ export default function Auth() {
     </View>
   );
 }
+
+const styles = {
+  buttonText: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 15,
+    color: colors.ink,
+    ...(Platform.OS === 'ios' && appleButtonText),
+  },
+};
