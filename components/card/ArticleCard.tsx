@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Linking, Pressable, Text, View } from 'react-native';
+import { Linking, Pressable, Text, useWindowDimensions, View } from 'react-native';
 
 import { ArticleImage } from '@/components/card/ArticleImage';
 import { DigRow, type DigOrigin } from '@/components/dig/DigRow';
@@ -21,7 +21,10 @@ interface ArticleCardProps {
 
 export function ArticleCard({ card, onDig }: ArticleCardProps) {
   // The extract fills the room between the title and what is below it, in whole lines.
-  const [extractLines, setExtractLines] = useState(4);
+  const [extractHeight, setExtractHeight] = useState(EXTRACT_LINE_HEIGHT * 4);
+  // The phone's text size setting makes the lines taller too.
+  const { fontScale } = useWindowDimensions();
+  const extractLines = Math.max(1, Math.floor(extractHeight / (EXTRACT_LINE_HEIGHT * fontScale)));
   const category = INTEREST_CATEGORIES.find((c) => c.id === card.categoryId);
   const accentColor = getCategoryColor(card.categoryId);
 
@@ -79,9 +82,7 @@ export function ArticleCard({ card, onDig }: ArticleCardProps) {
         </Text>
         <View
           style={{ flex: 1, overflow: 'hidden' }}
-          onLayout={({ nativeEvent }) => {
-            setExtractLines(Math.max(1, Math.floor(nativeEvent.layout.height / EXTRACT_LINE_HEIGHT)));
-          }}
+          onLayout={({ nativeEvent }) => setExtractHeight(nativeEvent.layout.height)}
         >
           <Text
             style={{
