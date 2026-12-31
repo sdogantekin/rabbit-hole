@@ -200,7 +200,11 @@ export default function Profile() {
   };
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.appBackground }} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={{ flex: 1, backgroundColor: colors.appBackground }}
+      contentContainerStyle={styles.content}
+      // Without this, the first tap on Save or Cancel in the name sheet only closes the keyboard.
+      keyboardShouldPersistTaps={Platform.OS === 'ios' ? 'handled' : 'never'}>
       <View style={styles.headerRow}>
         <Pressable onPress={() => setPickerOpen(true)} accessibilityLabel={t('profile.avatar.title')}>
           <View style={styles.avatar}>
