@@ -165,10 +165,9 @@ export default function SharedQuiz() {
             totalQuestions={result.totalQuestions}
             xpAwarded={result.xpAwarded}
             onDone={goBack}
-            secondaryAction={{
+            primaryAction={{
               label: t('quiz.viewLeaderboardCta'),
               onPress: () => setLeaderboardOpen(true),
-              variant: 'solid',
             }}
           />
         ) : null}

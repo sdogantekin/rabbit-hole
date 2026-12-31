@@ -1,14 +1,13 @@
 import { Pressable, Text, View } from 'react-native';
 
+import { Ionicons } from '@/constants/icons';
 import { colors, fonts } from '@/constants/theme';
 import { t } from '@/lib/localization';
 
-interface SecondaryAction {
+interface PrimaryAction {
   label: string;
   onPress: () => void;
-  // 'solid' for viewing a shared quiz's leaderboard, 'outline' for sharing your own quiz —
-  // matches the two distinct summary states in the reference mockups.
-  variant: 'solid' | 'outline';
+  icon?: 'share-outline';
   disabled?: boolean;
   errorMessage?: string;
 }
@@ -18,11 +17,12 @@ interface QuizSummaryCardProps {
   totalQuestions: number;
   xpAwarded: number;
   onDone: () => void;
-  secondaryAction?: SecondaryAction;
+  // Sharing your own quiz, or the leaderboard of a shared one. The card's one filled button.
+  primaryAction?: PrimaryAction;
   onReview?: () => void;
 }
 
-export function QuizSummaryCard({ score, totalQuestions, xpAwarded, onDone, secondaryAction, onReview }: QuizSummaryCardProps) {
+export function QuizSummaryCard({ score, totalQuestions, xpAwarded, onDone, primaryAction, onReview }: QuizSummaryCardProps) {
   const accuracy = totalQuestions > 0 ? score / totalQuestions : 0;
   const headline =
     accuracy >= 0.8
@@ -42,31 +42,16 @@ export function QuizSummaryCard({ score, totalQuestions, xpAwarded, onDone, seco
       <View style={styles.xpPill}>
         <Text style={styles.xpText}>{t('quiz.xpAwarded', { xp: xpAwarded })}</Text>
       </View>
-      {secondaryAction ? (
-        <Pressable
-          onPress={secondaryAction.onPress}
-          disabled={secondaryAction.disabled}
-          style={[
-            styles.secondaryButton,
-            secondaryAction.variant === 'solid'
-              ? { backgroundColor: colors.accent }
-              : { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: colors.accent },
-          ]}
-        >
-          <Text
-            style={[
-              styles.secondaryButtonText,
-              { color: secondaryAction.variant === 'solid' ? '#fff' : colors.accentStrong },
-            ]}
-          >
-            {secondaryAction.label}
-          </Text>
+      {primaryAction ? (
+        <Pressable onPress={primaryAction.onPress} disabled={primaryAction.disabled} style={styles.primaryButton}>
+          {primaryAction.icon ? <Ionicons name={primaryAction.icon} size={20} color="#fff" /> : null}
+          <Text style={styles.primaryButtonText}>{primaryAction.label}</Text>
         </Pressable>
       ) : null}
-      {secondaryAction?.errorMessage ? <Text style={styles.errorText}>{secondaryAction.errorMessage}</Text> : null}
+      {primaryAction?.errorMessage ? <Text style={styles.errorText}>{primaryAction.errorMessage}</Text> : null}
       {onReview ? (
-        <Pressable onPress={onReview} style={[styles.secondaryButton, { backgroundColor: colors.neutralWashStrong }]}>
-          <Text style={[styles.secondaryButtonText, { color: colors.ink }]}>{t('quiz.reviewCta')}</Text>
+        <Pressable onPress={onReview} style={styles.reviewButton}>
+          <Text style={styles.reviewButtonText}>{t('quiz.reviewCta')}</Text>
         </Pressable>
       ) : null}
       <Pressable onPress={onDone} style={styles.doneButton}>
@@ -95,21 +80,31 @@ const styles = {
     backgroundColor: colors.badgeEarnedBg,
   },
   xpText: { fontFamily: fonts.sansBold, fontSize: 13, color: colors.accentStrong },
-  secondaryButton: {
+  primaryButton: {
+    width: '100%' as const,
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    gap: 8,
+    padding: 18,
+    borderRadius: 14,
+    backgroundColor: colors.accentStrong,
+    marginTop: 8,
+  },
+  primaryButtonText: { fontFamily: fonts.sansBold, fontSize: 17, color: '#fff' },
+  reviewButton: {
     width: '100%' as const,
     padding: 14,
     borderRadius: 14,
+    backgroundColor: colors.neutralWashStrong,
     alignItems: 'center' as const,
   },
-  secondaryButtonText: { fontFamily: fonts.sansSemiBold, fontSize: 15 },
+  reviewButtonText: { fontFamily: fonts.sansSemiBold, fontSize: 15, color: colors.ink },
   errorText: { fontFamily: fonts.sans, fontSize: 13, color: colors.negative },
   doneButton: {
     width: '100%' as const,
     padding: 14,
-    borderRadius: 14,
-    backgroundColor: colors.ink,
     alignItems: 'center' as const,
-    marginTop: 10,
   },
-  doneButtonText: { fontFamily: fonts.sansSemiBold, fontSize: 15, color: '#fff' },
+  doneButtonText: { fontFamily: fonts.sansSemiBold, fontSize: 15, color: colors.inkSecondary },
 };

@@ -207,10 +207,10 @@ export default function Quiz() {
           totalQuestions={result.totalQuestions}
           xpAwarded={result.xpAwarded}
           onDone={handleDone}
-          secondaryAction={{
+          primaryAction={{
             label: isSharing ? t('quiz.sharing') : t('quiz.shareCta'),
             onPress: handleShare,
-            variant: 'outline',
+            icon: 'share-outline',
             disabled: isSharing,
             errorMessage: shareFailed ? t('quiz.shareError') : undefined,
           }}
