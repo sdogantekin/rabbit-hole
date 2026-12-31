@@ -1,4 +1,5 @@
 import { usePathname } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Image, Modal, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -10,6 +11,8 @@ import { t } from '@/lib/localization';
 import { useBadgeCelebrationStore } from '@/lib/store/badge-celebration-store';
 import { useLevelUpStore } from '@/lib/store/level-up-store';
 
+const SCREEN_CLOSE_MS = 500;
+
 // D12 + D15 (gamification.md §4, §5): "a small bottom sheet after the action that earned it, never a
 // blocking modal mid-swipe" — mounted once in app/_layout.tsx, driven entirely by the
 // badge-celebration and level-up stores so it can pop up after a swipe, a quiz, or a
@@ -20,7 +23,15 @@ import { useLevelUpStore } from '@/lib/store/level-up-store';
 export function CelebrationSheet() {
   const insets = useSafeAreaInsets();
   // Digging counts as a like, which can earn a badge. The sheet waits until the user is back up.
-  const isDigging = usePathname().startsWith('/dig/');
+  // The path changes before the dig screen is really gone, and iOS can't open a sheet until it is: the
+  // sheet would stay invisible and block every touch. So the path has to be left for a moment.
+  const pathname = usePathname();
+  const [settledPath, setSettledPath] = useState(pathname);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettledPath(pathname), SCREEN_CLOSE_MS);
+    return () => clearTimeout(timer);
+  }, [pathname]);
+  const isDigging = [pathname, settledPath].some((path) => path.startsWith('/dig/'));
   const pendingBadgeIds = useBadgeCelebrationStore((s) => s.pendingBadgeIds);
   const dismissBadges = useBadgeCelebrationStore((s) => s.dismiss);
   const newLevel = useLevelUpStore((s) => s.newLevel);
