@@ -104,7 +104,10 @@ const styles = {
   doneButton: {
     width: '100%' as const,
     padding: 14,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
     alignItems: 'center' as const,
   },
-  doneButtonText: { fontFamily: fonts.sansSemiBold, fontSize: 15, color: colors.inkSecondary },
+  doneButtonText: { fontFamily: fonts.sansSemiBold, fontSize: 15, color: colors.ink },
 };
